@@ -1,0 +1,28 @@
+category_name,ledger_side,payment_rule,erp_item_group
+Carton & Paper Scrap,credit,INCOME,Scrap / By-product
+Civil & Construction Material,debit,CASH ALLOWED,Consumable
+"Containers, Buckets & Drums",credit,INCOME,Scrap / By-product
+Electrical Components & Fittings,debit,CASH ALLOWED,Consumable
+Fans & Cooling / HVAC,debit,PO REQUIRED,Fixed Assets
+"Furniture, Fixtures & Equipment",debit,PO REQUIRED,Fixed Assets
+Hardware & Fasteners,debit,CASH ALLOWED,Consumable
+Housekeeping & Cleaning Consumables,debit,CASH ALLOWED,Consumable
+IT & Electronics,debit,PO REQUIRED,Fixed Assets
+Labour & Contract Services,debit,CASH ALLOWED,Consumable
+"Lubricants, Oils & Industrial Chemicals",debit,CASH ALLOWED,Consumable
+Machine Spare Parts,debit,PO REQUIRED,Spare Parts
+Medical & First Aid,debit,CASH ALLOWED,Consumable
+Metal & Tin Scrap,credit,INCOME,Scrap / By-product
+Paints & Painting Material,debit,CASH ALLOWED,Consumable
+Plants & Horticulture,debit,CASH ALLOWED,Consumable
+Plastic & Packaging Scrap,credit,INCOME,Scrap / By-product
+Plumbing & Pipe Fittings,debit,CASH ALLOWED,Consumable
+Rejected / By-product Material,credit,INCOME,Scrap / By-product
+"Religious, Celebration & Events",debit,CASH ALLOWED,Consumable
+Repairs & Maintenance Services,debit,CASH ALLOWED,Consumable
+Safety & PPE,debit,CASH ALLOWED,Consumable
+Staff Welfare - Food & Beverage,debit,CASH ALLOWED,Consumable
+Stationery & Printing,debit,CASH ALLOWED,Consumable
+Tools & Instruments,debit,PO IF ASSET,Spare Parts
+"Transport, Freight & Courier",debit,CASH ALLOWED,Consumable
+Uncategorised - Needs Review,credit,INCOME,Scrap / By-product

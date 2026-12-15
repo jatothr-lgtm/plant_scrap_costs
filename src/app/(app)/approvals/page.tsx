@@ -1,0 +1,29 @@
+// Per-user data behind auth: never prerender this route.
+
+import { createClient } from '@/lib/supabase/server';
+import { ApprovalList } from '@/components/approval-list';
+import type { Transaction } from '@/lib/types';
+
+export default async function ApprovalsPage() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('transactions')
+    .select(`*, items(canonical_name), categories(name, payment_rule, erp_item_group),
+             plants(name), invoices(*)`)
+    .eq('status', 'submitted')
+    .order('created_at', { ascending: true });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Approvals</h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          Submitted entries do not affect the cash balance until approved.
+          You cannot approve an entry you created yourself.
+        </p>
+      </div>
+      <ApprovalList rows={(data ?? []) as unknown as Transaction[]} />
+    </div>
+  );
+}
+export const instant = false;
