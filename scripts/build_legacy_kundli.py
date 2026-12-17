@@ -141,17 +141,18 @@ def main() -> None:
             txn_date = parse_date(cells[0])
             sheet_month = (cells[2] or "").strip() if isinstance(cells[2], str) else None
             note_bits = [f"workbook item: {raw_item or '(blank)'}"]
+            # note_bits stay terse: the same sentence repeated 800 times is noise,
+            # and the detail that matters per row is the original text itself.
 
             buyer = None
             if not raw_item:
                 item_side, item_name = UNITEMISED
-                note_bits.append("unitemised cash receipt from the scrap-sale-by-cash column")
+                note_bits.append("unitemised cash receipt (scrap sale by cash)")
                 notes_stats["unitemised"] += 1
             elif raw_item.lower() in PERSON_BUYERS:
                 item_side, item_name = PERSON_BUYER_ITEM
                 buyer = raw_item
-                note_bits.append("workbook recorded the buyer's name in the item column; "
-                                 "moved to buyer_party (Decision 7)")
+                note_bits.append("buyer name was in the item column; moved to buyer_party")
                 notes_stats["person_buyer"] += 1
             else:
                 item_name = vm.get((side, raw_item.lower()))
@@ -165,12 +166,12 @@ def main() -> None:
                 continue
 
             if sheet_month and sheet_month.lower() != txn_date.strftime("%B").lower():
-                note_bits.append(f"workbook tagged this row Month={sheet_month}, "
-                                 f"the date says {txn_date.strftime('%B')}; date taken as correct")
+                note_bits.append(f"sheet said Month={sheet_month}, date says "
+                                 f"{txn_date.strftime('%B')}; date used")
                 notes_stats["month_mismatch"] += 1
 
             if re.search(r"\d\s*,\s*\d|\b\d{2}\s+\w+\s*,", raw_item):
-                note_bits.append("several purchases were crammed into this one line")
+                note_bits.append("several purchases on one line")
                 notes_stats["multi_item"] += 1
 
             purchase_for = None
@@ -208,25 +209,33 @@ def main() -> None:
         "-- system user stands behind all of it. The migration asserts the balance at",
         "-- the end and aborts if it does not reconcile.",
         "",
-        "insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id,",
-        "                          quantity, rate, amount, purchase_for, buyer_party,",
-        "                          payment_mode, status, created_by, approved_by,",
-        "                          approved_at, legacy, notes) values",
+        "with w (side, txn_date, item_name, item_side, qty, rate, amount,",
+        "        purchase_for, buyer_party, notes) as (values",
     ]
     vals = []
     for r in rows:
         vals.append(
-            f"  ((select id from plants where code = '{PLANT}'), {q(r['side'])}, "
-            f"'{r['date']}', "
-            f"(select id from items where canonical_name = {q(r['item'])} "
-            f"and ledger_side = {q(r['item_side'])}), "
-            f"'00000000-0000-0000-0000-000000000000', "
-            f"{r['qty'] if r['qty'] is not None else 'null'}, "
-            f"{r['rate'] if r['rate'] is not None else 'null'}, "
-            f"{r['amount']}, {q(r['purchase_for'])}, {q(r['buyer'])}, "
-            f"'cash', 'approved', '{SYSTEM_USER}', '{SYSTEM_USER}', "
-            f"'{r['date']}'::date, true, {q(r['notes'])})")
-    L.append(",\n".join(vals) + ";")
+            f"  ({q(r['side'])}::ledger_side, '{r['date']}'::date, {q(r['item'])}, "
+            f"{q(r['item_side'])}::ledger_side, "
+            f"{r['qty'] if r['qty'] is not None else 'null'}::numeric, "
+            f"{r['rate'] if r['rate'] is not None else 'null'}::numeric, "
+            f"{r['amount']}::numeric, {q(r['purchase_for'])}, {q(r['buyer'])}, "
+            f"{q(r['notes'])})")
+    L.append(",\n".join(vals))
+    L += [
+        ")",
+        "insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id,",
+        "                          quantity, rate, amount, purchase_for, buyer_party,",
+        "                          payment_mode, status, created_by, approved_by,",
+        "                          approved_at, legacy, notes)",
+        "select pl.id, w.side, w.txn_date, i.id,",
+        "       '00000000-0000-0000-0000-000000000000', w.qty, w.rate, w.amount,",
+        "       w.purchase_for, w.buyer_party, 'cash', 'approved',",
+        f"       '{SYSTEM_USER}', '{SYSTEM_USER}', w.txn_date, true, w.notes",
+        "from w",
+        f"join plants pl on pl.code = '{PLANT}'",
+        "join items i on i.canonical_name = w.item_name and i.ledger_side = w.item_side;",
+    ]
     L += [
         "",
         "-- Reconciliation. Decision 6: the migrated history must come to exactly",

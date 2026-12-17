@@ -40,8 +40,9 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'gree
   }[tone];
   return <span className={cn('inline-flex rounded-md px-2 py-0.5 text-xs font-medium', styles)}>{children}</span>;
 }
-export function Alert({ tone = 'red', title, children }: { tone?: 'red' | 'amber' | 'green' | 'blue'; title?: string; children: React.ReactNode }) {
+export function Alert({ tone = 'red', title, children }: { tone?: 'red' | 'amber' | 'green' | 'blue' | 'neutral'; title?: string; children: React.ReactNode }) {
   const styles = {
+    neutral: 'border-neutral-300 bg-neutral-50 text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300',
     red: 'border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200',
     amber: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200',
     green: 'border-green-300 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200',

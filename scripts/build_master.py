@@ -137,20 +137,26 @@ def main() -> None:
     w("")
     w("-- Every seeded item is approved by the system user: an item with")
     w("-- approved_by null is 'awaiting categorisation' and cannot be spent against.")
-    w("insert into items (category_id, canonical_name, ledger_side, approved_by) values")
-    rows = []
-    for (name, side), cat in sorted(items.items()):
-        rows.append(f"  ((select id from categories where name = {q(cat)} and ledger_side = {q(side)}),"
-                    f" {q(name)}, {q(side)}, '00000000-0000-0000-0000-0000000000aa')")
-    w(",\n".join(rows) + "\non conflict (canonical_name, ledger_side) do nothing;")
+    w("with m (cat, item, side) as (values")
+    rows = [f"  ({q(cat)}, {q(name)}, {q(side)}::ledger_side)"
+            for (name, side), cat in sorted(items.items())]
+    w(",\n".join(rows))
+    w(")")
+    w("insert into items (category_id, canonical_name, ledger_side, approved_by)")
+    w("select c.id, m.item, m.side, '00000000-0000-0000-0000-0000000000aa'")
+    w("from m join categories c on c.name = m.cat and c.ledger_side = m.side")
+    w("on conflict (canonical_name, ledger_side) do nothing;")
     w("")
     w("-- Historical spellings, so old rows can be re-pointed and OCR can match.")
-    w("insert into item_variants (item_id, raw_variant) values")
-    rows = []
-    for raw, name, side in sorted(variants, key=lambda t: (t[2], t[1], t[0])):
-        rows.append(f"  ((select id from items where canonical_name = {q(name)} and ledger_side = {q(side)}),"
-                    f" {q(raw)})")
-    w(",\n".join(rows) + "\non conflict do nothing;")
+    w("with v (item, side, raw) as (values")
+    rows = [f"  ({q(name)}, {q(side)}::ledger_side, {q(raw)})"
+            for raw, name, side in sorted(variants, key=lambda t: (t[2], t[1], t[0]))]
+    w(",\n".join(rows))
+    w(")")
+    w("insert into item_variants (item_id, raw_variant)")
+    w("select i.id, v.raw")
+    w("from v join items i on i.canonical_name = v.item and i.ledger_side = v.side")
+    w("on conflict do nothing;")
     w("")
 
     OUT.write_text("\n".join(L) + "\n")

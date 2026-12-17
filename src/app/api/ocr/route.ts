@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { checkAmount } from '@/lib/types';
+import { loadSettings } from '@/lib/settings';
 
 /**
  * FR-4 — read the fields off the captured invoice.
@@ -23,7 +24,10 @@ export async function POST(req: Request) {
   if (!invoice) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
 
   const { data: txn } = await supabase
-    .from('transactions').select('amount').eq('id', invoice.transaction_id).single();
+    .from('transactions')
+    .select('amount, ledger_side').eq('id', invoice.transaction_id).single();
+
+  const settings = await loadSettings();
 
   try {
     const { data: file } = await supabase.storage.from('invoices').download(storagePath);
@@ -33,11 +37,10 @@ export async function POST(req: Request) {
     const extracted = await extractFields(base64, file.type);
 
     const typed = Number(txn?.amount ?? 0);
-    const { verdict, variance } = checkAmount(typed, extracted.grand_total);
+    const { verdict, variance } = checkAmount(
+      typed, extracted.grand_total, settings.ocr_tolerance);
 
-    await supabase.from('invoices').update({
-      ocr_status: extracted.confidence < 60 ? 'low_confidence' : 'done',
-      ocr_verified: extracted.confidence >= 60,
+    const common = {
       ocr_confidence: extracted.confidence,
       ocr_payload: extracted,
       vendor_name: extracted.vendor_name,
@@ -46,19 +49,56 @@ export async function POST(req: Request) {
       invoice_date: extracted.invoice_date,
       taxable_value: extracted.taxable_value,
       cgst: extracted.cgst, sgst: extracted.sgst, igst: extracted.igst,
+    };
+
+    if (verdict === 'block') {
+      // The database refuses a grand_total this far from the typed amount, so it
+      // is kept in the payload rather than written to the column, and the user is
+      // shown both figures side by side. Nothing is silently accepted.
+      await supabase.from('invoices').update({
+        ...common, ocr_status: 'amount_mismatch', ocr_verified: false,
+      }).eq('id', invoiceId);
+
+      return NextResponse.json({
+        ok: false,
+        verdict,
+        variance,
+        typedAmount: typed,
+        invoiceTotal: extracted.grand_total,
+        message: `The invoice reads ₹${extracted.grand_total} but ₹${typed} was entered. `
+          + 'Correct the amount, or capture the invoice that matches this payment.',
+      });
+    }
+
+    await supabase.from('invoices').update({
+      ...common,
+      ocr_status: extracted.confidence < 60 ? 'low_confidence' : 'done',
+      ocr_verified: extracted.confidence >= 60,
       grand_total: extracted.grand_total,
-      amount_matches: verdict === 'match',
-      amount_variance: variance,
+      // amount_matches and amount_variance are set by the database trigger,
+      // which is the control; writing them here would only duplicate it.
     }).eq('id', invoiceId);
 
     if (extracted.line_items?.length) {
-      await supabase.from('invoice_line_items').insert(
-        extracted.line_items.map((l) => ({
+      // Fuzzy-match each line against the master, through the canonical names
+      // and the 539 historical spellings. Below the configured score the line
+      // goes to the awaiting-categorisation queue rather than guessing.
+      const side = txn?.ledger_side ?? 'debit';
+      const lines = await Promise.all(extracted.line_items.map(async (l) => {
+        const { data: matchedItemId } = await supabase
+          .rpc('match_item_best', { p_text: l.description ?? '', p_side: side });
+        const { data: scored } = await supabase
+          .rpc('match_item', { p_text: l.description ?? '', p_side: side });
+        return {
           invoice_id: invoiceId,
           description: l.description,
+          matched_item_id: (matchedItemId as string | null) ?? null,
+          match_score: Array.isArray(scored) && scored.length
+            ? Number((scored[0] as { score: number }).score) : null,
           quantity: l.quantity, rate: l.rate, amount: l.amount,
-        })),
-      );
+        };
+      }));
+      await supabase.from('invoice_line_items').insert(lines);
     }
 
     return NextResponse.json({ ok: true, verdict, variance, extracted });

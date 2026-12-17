@@ -54,19 +54,34 @@ export interface PlantBalance {
   total_credit: number; total_debit: number; balance: number; pending_amount: number;
 }
 
-/** OCR tolerance bands, FR-4. */
+/**
+ * The OCR cross-check (section 7). Bands, not equality: real invoices carry
+ * round-off and OCR misreads digits, and a rule that false-blocks constantly
+ * teaches users to type whatever the OCR said, which inverts the control.
+ *
+ * The bands come from app_settings so Finance can tune them without a deploy.
+ * The same arithmetic is in the database trigger, which is the actual control;
+ * this copy only lets the form say so before the round trip.
+ */
 export type AmountCheck = 'match' | 'warn' | 'block';
 
+export interface ToleranceBands {
+  accept_abs: number;
+  accept_pct: number;
+  warn_pct: number;
+}
+
 export function checkAmount(
-  typed: number, ocr: number | null,
-  toleranceAbs = 1, tolerancePct = 0.5,
+  typed: number,
+  ocr: number | null,
+  bands: ToleranceBands = { accept_abs: 1, accept_pct: 0.5, warn_pct: 5 },
 ): { verdict: AmountCheck; variance: number } {
   if (ocr == null) return { verdict: 'warn', variance: 0 };
   const variance = Number((ocr - typed).toFixed(2));
-  const allowed = Math.max(toleranceAbs, (typed * tolerancePct) / 100);
   const absVar = Math.abs(variance);
+  const allowed = Math.max(bands.accept_abs, (ocr * bands.accept_pct) / 100);
   if (absVar <= allowed) return { verdict: 'match', variance };
-  if (absVar <= typed * 0.05) return { verdict: 'warn', variance };
+  if (absVar <= (ocr * bands.warn_pct) / 100) return { verdict: 'warn', variance };
   return { verdict: 'block', variance };
 }
 

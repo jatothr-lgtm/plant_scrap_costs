@@ -3,9 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { ApprovalList } from '@/components/approval-list';
 import type { Transaction } from '@/lib/types';
+import { loadSettings } from '@/lib/settings';
 
 export default async function ApprovalsPage() {
   const supabase = await createClient();
+  const settings = await loadSettings();
   const { data } = await supabase
     .from('transactions')
     .select(`*, items(canonical_name), categories(name, payment_rule, erp_item_group),
@@ -22,7 +24,8 @@ export default async function ApprovalsPage() {
           You cannot approve an entry you created yourself.
         </p>
       </div>
-      <ApprovalList rows={(data ?? []) as unknown as Transaction[]} />
+      <ApprovalList rows={(data ?? []) as unknown as Transaction[]}
+                    bands={settings.ocr_tolerance} />
     </div>
   );
 }

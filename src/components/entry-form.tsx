@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Lock, Send } from 'lucide-react';
 import { createDraft, submitTransaction } from '@/lib/actions';
+import { enqueue, isOnline, newId } from '@/lib/offline';
 import { InvoiceCapture, type CapturedInvoice } from '@/components/invoice-capture';
 import { Alert, Button, Card, CardBody, CardHeader, Input, Label, Select, Textarea, Badge } from '@/components/ui';
 import { INR, type Item, type LedgerSide, type Plant, type PaymentRule } from '@/lib/types';
@@ -33,6 +34,9 @@ export function EntryForm({
   const [notes, setNotes] = useState('');
   const [search, setSearch] = useState('');
 
+  // The row's UUID is made here, on the device, so a retry after a dropped
+  // connection writes the same row instead of a second expense (section 10).
+  const [entryId, setEntryId] = useState(() => newId());
   const [draftId, setDraftId] = useState<string | null>(null);
   const [invoice, setInvoice] = useState<CapturedInvoice | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
@@ -68,19 +72,14 @@ export function EntryForm({
     try {
       let id = draftId;
       if (!id) {
-        const payload: Record<string, unknown> = {
-          plant_id: plantId, txn_date: txnDate, item_id: itemId,
-          amount: autoAmount ?? amount, payment_mode: paymentMode, notes: notes || undefined,
-        };
-        if (quantity) payload.quantity = quantity;
-        if (side === 'credit') {
-          if (rate) payload.rate = rate;
-          if (buyerParty) payload.buyer_party = buyerParty;
-        } else {
-          payload.purchase_for = purchaseFor;
-          if (vendorName) payload.vendor_name = vendorName;
+        const payload = buildPayload();
+        if (!isOnline()) {
+          // Nothing reaches the server yet: hold the whole entry on the device.
+          setDraftId(entryId);
+          setMsg({ tone: 'amber', text: 'No signal. The entry is saved on this phone — capture the invoice and it will be sent as soon as you are back online.' });
+          return;
         }
-        const res = await createDraft(side, payload);
+        const res = await createDraft(side, payload, entryId);
         if (!res.ok) { setMsg({ tone: 'red', text: res.error }); return; }
         id = res.id!;
         setDraftId(id);
@@ -93,6 +92,23 @@ export function EntryForm({
         return;
       }
 
+      // Offline, or the image never made it up: queue the lot and let the
+      // background sync replay it. The entry is not lost and not duplicated.
+      if (!isOnline() || invoice.invoiceId === null) {
+        await enqueue({
+          id: entryId,
+          side,
+          plantCode: plant!.code,
+          payload: buildPayload(),
+          image: invoice.file,
+          imageHash: invoice.hash,
+          imageExt: invoice.ext,
+        });
+        setMsg({ tone: 'amber', text: 'Saved on this phone. It will be sent for approval as soon as there is signal.' });
+        resetForm();
+        return;
+      }
+
       const res = await submitTransaction(
         id, showOverride && overrideReason ? { reason: overrideReason } : undefined,
       );
@@ -101,10 +117,31 @@ export function EntryForm({
         return;
       }
       setMsg({ tone: 'green', text: 'Submitted for approval.' });
-      setDraftId(null); setInvoice(null); setItemId(''); setAmount('');
-      setQuantity(''); setRate(''); setPurchaseFor(''); setBuyerParty('');
-      setOverrideReason(''); setShowOverride(false);
+      resetForm();
     } finally { setBusy(false); }
+  }
+
+  function buildPayload(): Record<string, unknown> {
+    const payload: Record<string, unknown> = {
+      plant_id: plantId, txn_date: txnDate, item_id: itemId,
+      amount: autoAmount ?? amount, payment_mode: paymentMode, notes: notes || undefined,
+    };
+    if (quantity) payload.quantity = quantity;
+    if (side === 'credit') {
+      if (rate) payload.rate = rate;
+      if (buyerParty) payload.buyer_party = buyerParty;
+    } else {
+      payload.purchase_for = purchaseFor;
+      if (vendorName) payload.vendor_name = vendorName;
+    }
+    return payload;
+  }
+
+  function resetForm() {
+    setDraftId(null); setInvoice(null); setItemId(''); setAmount('');
+    setQuantity(''); setRate(''); setPurchaseFor(''); setBuyerParty('');
+    setOverrideReason(''); setShowOverride(false);
+    setEntryId(newId());
   }
 
   return (

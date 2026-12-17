@@ -4,9 +4,10 @@ import { useState, useTransition } from 'react';
 import { Check, X } from 'lucide-react';
 import { decideTransaction } from '@/lib/actions';
 import { Alert, Badge, Button, Card, CardBody, Textarea } from '@/components/ui';
-import { INR, checkAmount, type Transaction } from '@/lib/types';
+import { checkAmount, type ToleranceBands, type Transaction } from '@/lib/types';
+import { formatINR, formatDate } from '@/lib/format';
 
-export function ApprovalList({ rows }: { rows: Transaction[] }) {
+export function ApprovalList({ rows, bands }: { rows: Transaction[]; bands: ToleranceBands }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function ApprovalList({ rows }: { rows: Transaction[] }) {
 
       {rows.map((t) => {
         const inv = t.invoices?.[0];
-        const check = inv ? checkAmount(Number(t.amount), inv.grand_total) : null;
+        const check = inv ? checkAmount(Number(t.amount), inv.grand_total, bands) : null;
         return (
           <Card key={t.id}>
             <CardBody className="space-y-3">
@@ -46,11 +47,11 @@ export function ApprovalList({ rows }: { rows: Transaction[] }) {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{t.items?.canonical_name}</p>
                   <p className="text-xs text-neutral-500">
-                    {t.plants?.name} · {t.txn_date} · {t.categories?.name}
+                    {t.plants?.name} · {formatDate(t.txn_date)} · {t.categories?.name}
                     {t.purchase_for ? ` · for ${t.purchase_for}` : ''}
                   </p>
                 </div>
-                <p className="text-lg font-semibold">{INR.format(Number(t.amount))}</p>
+                <p className="text-lg font-semibold">{formatINR(t.amount)}</p>
               </div>
 
               {t.po_override && (
@@ -69,7 +70,7 @@ export function ApprovalList({ rows }: { rows: Transaction[] }) {
                     <span><span className="text-neutral-500">Invoice</span> {inv.invoice_number ?? '—'}</span>
                     <span><span className="text-neutral-500">Vendor</span> {inv.vendor_name ?? '—'}</span>
                     <span><span className="text-neutral-500">OCR total</span>{' '}
-                      {inv.grand_total != null ? INR.format(Number(inv.grand_total)) : '—'}</span>
+                      {formatINR(inv.grand_total)}</span>
                   </div>
                   {inv.ocr_status === 'failed' || inv.ocr_status === 'low_confidence' ? (
                     <p className="mt-2 text-amber-700 dark:text-amber-400">
@@ -77,11 +78,18 @@ export function ApprovalList({ rows }: { rows: Transaction[] }) {
                       Check the image against the amount before approving.
                     </p>
                   ) : check && check.verdict !== 'match' ? (
-                    <p className={check.verdict === 'block'
+                    <div className={check.verdict === 'block'
                       ? 'mt-2 font-medium text-red-700 dark:text-red-400'
                       : 'mt-2 text-amber-700 dark:text-amber-400'}>
-                      Invoice total differs from the entered amount by {INR.format(Math.abs(check.variance))}.
-                    </p>
+                      <p>
+                        The invoice total and the amount entered do not agree
+                        (out by {formatINR(Math.abs(check.variance))}).
+                      </p>
+                      <div className="mt-1 flex gap-6 text-xs">
+                        <span>entered <strong>{formatINR(t.amount)}</strong></span>
+                        <span>invoice reads <strong>{formatINR(inv.grand_total)}</strong></span>
+                      </div>
+                    </div>
                   ) : null}
                 </div>
               )}

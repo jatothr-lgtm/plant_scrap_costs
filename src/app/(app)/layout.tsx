@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui';
+import { OfflineQueue } from '@/components/offline-queue';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/admin/users', label: 'Users', show: isAdmin },
     { href: '/admin/items', label: 'Items', show: isAdmin },
     { href: '/admin/overrides', label: 'Overrides', show: canApprove },
+    { href: '/admin/reports', label: 'Reports', show: canApprove },
   ].filter((n) => n.show);
 
   return (
@@ -46,7 +48,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+        <OfflineQueue />
+        {children}
+      </main>
     </div>
   );
 }

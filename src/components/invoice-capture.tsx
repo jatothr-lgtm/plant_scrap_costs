@@ -3,16 +3,20 @@
 import { useRef, useState } from 'react';
 import { Camera, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { hashFile, blurScore, BLUR_THRESHOLD, invoicePath } from '@/lib/utils';
+import { hashFile, assessImage, invoicePath, capturePosition } from '@/lib/utils';
+import { isOnline } from '@/lib/offline';
 import { attachInvoice } from '@/lib/actions';
 import { Alert, Button, Label } from '@/components/ui';
 
 type State = 'idle' | 'checking' | 'uploading' | 'ocr' | 'done' | 'error';
 
 export interface CapturedInvoice {
-  invoiceId: string;
-  storagePath: string;
+  /** null when the device is offline: the image is held locally until it syncs. */
+  invoiceId: string | null;
+  storagePath: string | null;
   hash: string;
+  file?: File;
+  ext?: string;
 }
 
 /**
@@ -43,22 +47,35 @@ export function InvoiceCapture({
     try {
       setState('checking');
 
-      // Gate 1 — blur. A blurred total is unreadable and unverifiable.
+      // Gates 1-3 — sharpness, resolution, all four corners in frame.
+      // A PDF is already a document; the gates apply to camera captures.
       if (file.type.startsWith('image/')) {
-        const score = await blurScore(file);
-        if (score < BLUR_THRESHOLD) {
-          setError(`The photo is too blurred to use as proof (sharpness ${Math.round(score)}, need ${BLUR_THRESHOLD}). Hold steady and retake it.`);
+        const quality = await assessImage(file);
+        if (!quality.ok) {
+          setError(quality.reason ?? 'This photo cannot be used as proof. Retake it.');
           setState('error');
           return;
         }
       }
 
-      // Gate 2 — duplicate image, checked server-side on insert.
+      // Gate 4 — duplicate image, checked server-side on insert.
       const hash = await hashFile(file);
+      const where = await capturePosition();
+
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+
+      // Offline: the proof is still mandatory, it just travels with the entry.
+      // The image and its hash are held on the device and replayed on sync, where
+      // the duplicate-hash check runs exactly as it would have done now.
+      if (!isOnline()) {
+        setPreview(URL.createObjectURL(file));
+        onCaptured({ invoiceId: null, storagePath: null, hash, file, ext });
+        setState('done');
+        return;
+      }
 
       setState('uploading');
       const supabase = createClient();
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
       const path = invoicePath(plantCode, transactionId, ext);
 
       const { error: upErr } = await supabase.storage
@@ -70,6 +87,8 @@ export function InvoiceCapture({
         storage_path: path,
         image_hash: hash,
         captured_at: new Date().toISOString(),
+        gps_lat: where?.lat,
+        gps_lng: where?.lng,
       });
 
       if (!result.ok) {
@@ -90,7 +109,7 @@ export function InvoiceCapture({
         body: JSON.stringify({ invoiceId: result.id, storagePath: path }),
       }).catch(() => undefined);
 
-      onCaptured({ invoiceId: result.id!, storagePath: path, hash });
+      onCaptured({ invoiceId: result.id!, storagePath: path, hash, file, ext });
       setState('done');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload failed.');
@@ -141,7 +160,11 @@ export function InvoiceCapture({
             <p className="flex items-center gap-1.5 font-medium text-green-900 dark:text-green-200">
               <CheckCircle2 className="h-4 w-4" /> Invoice attached
             </p>
-            <p className="text-green-800 dark:text-green-300">Reading the fields from it now.</p>
+            <p className="text-green-800 dark:text-green-300">
+              {isOnline()
+                ? 'Reading the fields from it now.'
+                : 'Held on this phone with the entry — both will be sent when there is signal.'}
+            </p>
           </div>
           <Button type="button" variant="ghost" onClick={() => { setState('idle'); setPreview(null); }}>
             Replace
