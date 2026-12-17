@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Loader2, Upload, XCircle } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { hashFile, assessImage, invoicePath, capturePosition } from '@/lib/utils';
 import { isOnline } from '@/lib/offline';
@@ -33,10 +33,13 @@ export function InvoiceCapture({
   const [state, setState] = useState<State>('idle');
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
 
   async function handleFile(file: File) {
     setError(null);
+    setWarning(null);
 
     if (!transactionId) {
       setError('Fill in the entry first, then attach the invoice.');
@@ -47,15 +50,12 @@ export function InvoiceCapture({
     try {
       setState('checking');
 
-      // Gates 1-3 — sharpness, resolution, all four corners in frame.
-      // A PDF is already a document; the gates apply to camera captures.
+      // Sharpness, resolution and framing are advice, not a block: any photo or
+      // upload is accepted. The OCR amount cross-check and the duplicate-image
+      // check still run on it, and an approver sees the image before approving.
       if (file.type.startsWith('image/')) {
-        const quality = await assessImage(file);
-        if (!quality.ok) {
-          setError(quality.reason ?? 'This photo cannot be used as proof. Retake it.');
-          setState('error');
-          return;
-        }
+        const quality = await assessImage(file).catch(() => null);
+        if (quality && !quality.ok) setWarning(quality.reason ?? null);
       }
 
       // Gate 4 — duplicate image, checked server-side on insert.
@@ -117,6 +117,12 @@ export function InvoiceCapture({
     }
   }
 
+  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';               // picking the same file again still fires
+    if (f) void handleFile(f);
+  }
+
   const busy = state === 'checking' || state === 'uploading' || state === 'ocr';
 
   return (
@@ -125,33 +131,30 @@ export function InvoiceCapture({
         Invoice / receipt photo <span className="text-red-600">* required</span>
       </Label>
 
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*,application/pdf"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void handleFile(f);
-        }}
-      />
+      {/* Camera opens the rear camera on a phone; Upload picks from the gallery or files. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment"
+             className="hidden" onChange={onPick} />
+      <input ref={uploadRef} type="file" accept="image/*,application/pdf"
+             className="hidden" onChange={onPick} />
 
-      {state !== 'done' && (
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => fileRef.current?.click()}
-          className="w-full border-dashed py-8"
-        >
-          {busy
-            ? <><Loader2 className="h-4 w-4 animate-spin" />
-                {state === 'checking' ? 'Checking image quality…'
-                  : state === 'uploading' ? 'Uploading…' : 'Reading invoice…'}</>
-            : <><Camera className="h-4 w-4" /> Capture invoice</>}
-        </Button>
-      )}
+      {state !== 'done' && (busy ? (
+        <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 py-8 text-sm dark:border-neutral-700">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {state === 'checking' ? 'Checking the image…'
+            : state === 'uploading' ? 'Uploading…' : 'Reading invoice…'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <Button type="button" variant="ghost" onClick={() => cameraRef.current?.click()}
+                  className="border-dashed py-8">
+            <Camera className="h-4 w-4" /> Take photo
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => uploadRef.current?.click()}
+                  className="border-dashed py-8">
+            <Upload className="h-4 w-4" /> Upload photo
+          </Button>
+        </div>
+      ))}
 
       {state === 'done' && (
         <div className="flex items-center gap-3 rounded-lg border border-green-300 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/40">
@@ -166,14 +169,20 @@ export function InvoiceCapture({
                 : 'Held on this phone with the entry — both will be sent when there is signal.'}
             </p>
           </div>
-          <Button type="button" variant="ghost" onClick={() => { setState('idle'); setPreview(null); }}>
+          <Button type="button" variant="ghost" onClick={() => { setState('idle'); setPreview(null); setWarning(null); }}>
             Replace
           </Button>
         </div>
       )}
 
+      {warning && state === 'done' && (
+        <Alert tone="amber">
+          Attached. Tip: {warning.replace(/Take it again|retake it|Retake it/g, 'a clearer shot helps')}
+        </Alert>
+      )}
+
       {error && (
-        <Alert tone="red" title="Cannot use this image">
+        <Alert tone="red" title="Upload did not go through">
           <span className="flex items-start gap-1.5"><XCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</span>
         </Alert>
       )}
