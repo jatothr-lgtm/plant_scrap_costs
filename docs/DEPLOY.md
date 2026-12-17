@@ -71,6 +71,11 @@ Project → Settings → Environment Variables. `.env.example` lists them all.
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | service account email | Production | Only for the Sheets push |
 | `GOOGLE_PRIVATE_KEY` | its private key, `\n` kept as written | Production | Only for the Sheets push |
 
+**Google Sheet without Google credentials (in use):** set `SHEETS_EXPORT_KEY` to a long random
+string. Each tab of the sheet holds one formula,
+`=IMPORTDATA("https://<app>/api/sheets/export?tab=<summary|plant code>&key=<SHEETS_EXPORT_KEY>")`,
+and Google refreshes it on its own (about hourly). Rotating the key means updating those formulas.
+
 **Google Sheet setup (once):** create a Google Cloud service account with the Google Sheets API
 enabled and download a JSON key. Put its `client_email` in `GOOGLE_SERVICE_ACCOUNT_EMAIL` and its
 `private_key` in `GOOGLE_PRIVATE_KEY`. Create a blank Google Sheet, share it with that email as

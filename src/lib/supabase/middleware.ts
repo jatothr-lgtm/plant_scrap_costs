@@ -6,7 +6,7 @@ const PUBLIC = ['/login', '/register', '/pending', '/auth'];
 // Machine endpoints called by the scheduler. They carry no user session and
 // check their own bearer secret (src/lib/cron-auth.ts), so the login redirect
 // must not swallow them.
-const MACHINE = ['/api/sheets/sync', '/api/cron/'];
+const MACHINE = ['/api/sheets/sync', '/api/sheets/export', '/api/cron/'];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
