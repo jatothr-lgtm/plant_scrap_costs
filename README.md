@@ -23,6 +23,7 @@ frontend cannot bypass them.
 | Nobody approves their own entry | `approver_not_creator` |
 | An approved transaction cannot be edited | `trg_immutable_approved` |
 | A debit must say what it was purchased for | `debit_needs_purchase_for` |
+| A new account is always pending data entry; nobody can register as an admin | `on_auth_user_created` · `profiles_insert_self` |
 | An item awaiting categorisation cannot be used | `trg_sync_category` |
 | The same invoice image cannot be reused | `unique (image_hash)` |
 | The same invoice number from one vendor cannot be paid twice | `unique (vendor_gstin, invoice_number)` |
@@ -35,9 +36,9 @@ bash supabase/test/run_tests.sh      # needs a local Postgres; set PGHOST/PGPORT
 ```
 
 It creates a scratch database, applies the shim and every migration in order, and runs
-`supabase/test/01_rules_test.sql`: **77 assertions** covering each expected block, each permitted
+`supabase/test/01_rules_test.sql`: **80 assertions** covering each expected block, each permitted
 path, RLS (run as the `authenticated` role with a JWT `sub` claim, as PostgREST does), storage
-scoping and the Kundli reconciliation. Exits non-zero on any failure. Last run: 77 PASS, 0 FAIL.
+scoping and the Kundli reconciliation. Exits non-zero on any failure. Last run: 80 PASS, 0 FAIL.
 
 ## Hosted database
 
@@ -84,7 +85,7 @@ src/
 scripts/             generators for the item master and the Kundli history
 supabase/
   migrations/        schema · triggers · RLS · storage · seed · controls · hardening · legacy
-  test/              shim · 77-assertion rule suite · run_tests.sh
+  test/              shim · 80-assertion rule suite · run_tests.sh
 ```
 
 ## Running locally

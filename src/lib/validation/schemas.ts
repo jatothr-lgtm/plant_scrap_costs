@@ -34,11 +34,8 @@ export const overrideSchema = z.object({
 });
 
 export const registerSchema = z.object({
-  full_name: z.string().trim().min(2, 'Enter your full name'),
-  email: z.string().email('Enter a valid email address'),
-  phone: z.string().trim().regex(/^\d{10}$/, 'Enter a 10 digit phone number'),
+  email: z.string().trim().email('Enter a valid email address'),
   password: z.string().min(8, 'Use at least 8 characters'),
-  requested_plant_code: z.string().min(1, 'Choose the plant you work at'),
 });
 
 export const approveSchema = z.object({

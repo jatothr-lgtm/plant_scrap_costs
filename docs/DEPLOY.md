@@ -123,7 +123,7 @@ While there, Authentication → Settings → turn on **leaked password protectio
 
 ## Part D — First admin
 
-Register through the app (**Request access**). The account starts `pending`.
+Register through the app (**Register now**, email and password). The database creates the profile as `pending` data entry, whatever the browser sends.
 Then, once, in the SQL Editor:
 
 ```sql
@@ -158,7 +158,7 @@ Everyone after that registers the same way and is approved from **Admin → User
 
 - **Lint, typecheck, build** of the app.
 - **Database rule tests**: a Postgres 16 service, every migration applied, the
-  77-assertion suite in `supabase/test/01_rules_test.sql`.
+  80-assertion suite in `supabase/test/01_rules_test.sql`.
 
 Run the same checks locally:
 

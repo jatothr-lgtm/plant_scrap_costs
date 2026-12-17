@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Alert, Button, Card, CardBody, CardHeader, Input, Label } from '@/components/ui';
+import { PasswordInput } from '@/components/password-input';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,15 +31,15 @@ export default function LoginPage() {
       <CardBody>
         <form onSubmit={onSubmit} className="space-y-4">
           <div><Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div><Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           {error && <Alert tone="red">{error}</Alert>}
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
           <p className="text-center text-sm text-neutral-500">
-            No account? <Link href="/register" className="underline">Request access</Link>
+            New here? <Link href="/register" className="font-medium underline">Register now</Link>
           </p>
         </form>
       </CardBody>
