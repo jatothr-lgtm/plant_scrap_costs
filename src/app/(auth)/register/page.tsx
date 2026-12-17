@@ -1,59 +1,54 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { registerSchema } from '@/lib/validation/schemas';
-import { Alert, Button, Card, CardBody, CardHeader, Input, Label, Select } from '@/components/ui';
-
-const PLANTS = ['Kundli', 'Indore', 'Purnea', 'UD Foods', 'Rebela', 'Gajraula'];
+import { Alert, Button, Card, CardBody, CardHeader, Input, Label } from '@/components/ui';
+import { PasswordInput } from '@/components/password-input';
 
 export default function RegisterPage() {
-  const [form, setForm] = useState({
-    full_name: '', email: '', phone: '', password: '', requested_plant_code: 'Kundli',
-  });
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  function set(k: string, v: string) { setForm((f) => ({ ...f, [k]: v })); }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = registerSchema.safeParse(form);
+    const parsed = registerSchema.safeParse({ email, password });
     if (!parsed.success) { setError(parsed.error.issues[0].message); return; }
 
     setBusy(true);
     const supabase = createClient();
+    // The database creates the profile (pending, data entry) as soon as the
+    // account exists; the browser does not write it.
     const { data, error } = await supabase.auth.signUp({
-      email: form.email, password: form.password,
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     if (error) { setError(error.message); setBusy(false); return; }
 
-    if (data.user) {
-      // The profile row is created in a 'pending' state; an Admin must approve it.
-      await supabase.from('profiles').insert({
-        id: data.user.id,
-        full_name: form.full_name,
-        email: form.email,
-        phone: form.phone,
-        requested_plant_code: form.requested_plant_code,
-        status: 'pending',
-        role: 'data_entry',
-      });
+    if (data.session) {
+      // Email confirmation is off: the user is signed in already.
+      router.push('/dashboard'); router.refresh();
+      return;
     }
-    setDone(true); setBusy(false);
+    setCheckEmail(true); setBusy(false);
   }
 
-  if (done) {
+  if (checkEmail) {
     return (
       <Card><CardBody>
-        <Alert tone="green" title="Request submitted">
-          Your account has been created but is not active yet. An administrator has to approve it
-          and assign your plant before you can sign in. You will be notified once that is done.
+        <Alert tone="green" title="Check your email">
+          We sent a confirmation link to <strong>{email}</strong>. Open it, then sign in with your
+          email and password.
         </Alert>
         <p className="mt-4 text-center text-sm">
-          <Link href="/login" className="underline">Back to sign in</Link>
+          <Link href="/login" className="underline">Go to sign in</Link>
         </p>
       </CardBody></Card>
     );
@@ -62,34 +57,29 @@ export default function RegisterPage() {
   return (
     <Card>
       <CardHeader>
-        <h1 className="text-lg font-semibold">Request access</h1>
+        <h1 className="text-lg font-semibold">Register now</h1>
         <p className="mt-0.5 text-sm text-neutral-500">
-          An administrator approves every new account before it can be used.
+          Create your account with your email and a password.
         </p>
       </CardHeader>
       <CardBody>
         <form onSubmit={onSubmit} className="space-y-4">
-          <div><Label htmlFor="n">Full name</Label>
-            <Input id="n" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} /></div>
-          <div><Label htmlFor="e">Email</Label>
-            <Input id="e" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} /></div>
-          <div><Label htmlFor="p">Phone</Label>
-            <Input id="p" inputMode="numeric" placeholder="10 digits"
-                   value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
-          <div><Label htmlFor="pl">Plant you work at</Label>
-            <Select id="pl" value={form.requested_plant_code}
-                    onChange={(e) => set('requested_plant_code', e.target.value)}>
-              {PLANTS.map((p) => <option key={p}>{p}</option>)}
-            </Select></div>
-          <div><Label htmlFor="pw">Password</Label>
-            <Input id="pw" type="password" value={form.password}
-                   onChange={(e) => set('password', e.target.value)} /></div>
+          <div><Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" autoComplete="email" required
+                   value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+          <div><Label htmlFor="password">Password</Label>
+            <PasswordInput id="password" autoComplete="new-password" required minLength={8}
+                           placeholder="At least 8 characters"
+                           value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           {error && <Alert tone="red">{error}</Alert>}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? 'Submitting…' : 'Request access'}
+            {busy ? 'Creating account…' : 'Register now'}
           </Button>
           <p className="text-center text-sm text-neutral-500">
-            Already approved? <Link href="/login" className="underline">Sign in</Link>
+            Already registered? <Link href="/login" className="font-medium underline">Sign in</Link>
+          </p>
+          <p className="text-center text-xs text-neutral-400">
+            An administrator assigns your plant before you can record entries.
           </p>
         </form>
       </CardBody>

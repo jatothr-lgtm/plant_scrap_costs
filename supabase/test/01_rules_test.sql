@@ -92,7 +92,8 @@ insert into profiles (id, full_name, email, role, status) values
   ('aaaaaaaa-0000-0000-0000-000000000002','Indore Plant Head','head.indore@test','plant_head','active'),
   ('aaaaaaaa-0000-0000-0000-000000000003','Administrator','admin@test','admin','active'),
   ('aaaaaaaa-0000-0000-0000-000000000004','Kundli Operator','op.kundli@test','data_entry','active')
-on conflict do nothing;
+on conflict (id) do update
+  set full_name = excluded.full_name, role = excluded.role, status = excluded.status;
 
 insert into user_plants (user_id, plant_id)
 select u, p from (values
@@ -703,11 +704,32 @@ begin
     (select status::text from profiles where email='newjoiner@test'), 'pending');
   perform _t.truth('26a a pending user has no plant and so can touch nothing',
     (select count(*) = 0 from user_plants where user_id='aaaaaaaa-0000-0000-0000-0000000000bb'));
+  perform _t.truth('26c the database creates the pending profile when Auth creates the user',
+    (select count(*) = 1 from profiles
+      where id = 'aaaaaaaa-0000-0000-0000-0000000000bb'
+        and role = 'data_entry' and status = 'pending'));
   perform _t.truth('26b RLS is on for every table, with no exceptions',
     (select count(*) = 0 from pg_tables tb
       join pg_class c on c.relname = tb.tablename and c.relnamespace = 'public'::regnamespace
       where tb.schemaname = 'public' and not c.relrowsecurity));
 end $$;
+
+-- 26d  A new user cannot make themselves an active admin
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aaaaaaaa-0000-0000-0000-0000000000cc', 'grabby@test', '{"full_name":"Grabby"}')
+on conflict do nothing;
+delete from profiles where id = 'aaaaaaaa-0000-0000-0000-0000000000cc';
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000cc';
+select _t.blocked('26d a new user cannot insert their own profile as an active admin',
+  $q$insert into profiles (id, full_name, email, role, status)
+     values ('aaaaaaaa-0000-0000-0000-0000000000cc','Grabby','grabby@test','admin','active')$q$,
+  'row-level security');
+select _t.ok('26e but may insert a pending data-entry row for themselves',
+  $q$insert into profiles (id, full_name, email, role, status)
+     values ('aaaaaaaa-0000-0000-0000-0000000000cc','Grabby','grabby@test','data_entry','pending')$q$);
+reset role;
+reset request.jwt.claim.sub;
 
 -- ============================== results ===================================
 \echo ''
