@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface ComboOption { value: string; label: string; hint?: string }
@@ -10,9 +10,13 @@ export interface ComboOption { value: string; label: string; hint?: string }
  * A select you can type into. Typing narrows the list (the count shows how many
  * still match); only an option from the list can be chosen — never free text.
  * Keyboard: ↑/↓ to move, Enter to pick, Esc to close.
+ *
+ * With `onCreate`, a "+" row at the foot of the list offers to add what was
+ * typed (or a new entry, if nothing was) — the caller decides what that does.
  */
 export function Combobox({
   id, value, onChange, options, placeholder, disabled, emptyText = 'No matches', noun = 'items',
+  onCreate, createLabel = 'Add new',
 }: {
   id?: string;
   value: string;
@@ -22,6 +26,8 @@ export function Combobox({
   disabled?: boolean;
   emptyText?: string;
   noun?: string;
+  onCreate?: (typed: string) => void;
+  createLabel?: string;
 }) {
   const listId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -123,6 +129,25 @@ export function Combobox({
             ))}
             {!matches.length && <li className="px-3 py-6 text-center text-sm text-neutral-500">{emptyText}</li>}
           </ul>
+          {onCreate && (
+            <button type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      const typed = query.trim();
+                      setOpen(false); setQuery('');
+                      onCreate(typed);
+                    }}
+                    className="flex w-full items-center gap-2 border-t border-neutral-100 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 dark:border-neutral-900 dark:text-brand-200 dark:hover:bg-brand-900/30">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-white">
+                <Plus className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0 truncate">
+                {query.trim() && !options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase())
+                  ? <>{createLabel}: <strong>“{query.trim()}”</strong></>
+                  : createLabel}
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>

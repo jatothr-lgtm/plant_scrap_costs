@@ -930,6 +930,40 @@ select _t.eq('31c the Kundli balance is unchanged by the merge',
 select _t.ok('31d an item can be updated (audit trigger)',
   $$update items set uom = uom where canonical_name='Damaged Carton'$$);
 
+-- ===========================================================================
+-- 32  A Plant Head adds a missing item from the entry form (add_item)
+-- ===========================================================================
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000001';
+select _t.blocked('32  an operator cannot add an item',
+  $$select add_item((select id from categories where name='Machine Spare Parts' and ledger_side='debit'),
+                    'Gasket Ring')$$,
+  'Only a Plant Head or an Admin');
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000002';
+select _t.ok('32a a Plant Head adds an item to the chosen category',
+  $$select add_item((select id from categories where name='Machine Spare Parts' and ledger_side='debit'),
+                    '  gasket   ring ')$$);
+reset role;
+select _t.truth('32b the new item is usable at once, in that category',
+  exists (select 1 from items i join categories c on c.id=i.category_id
+           where i.canonical_name='Gasket Ring' and i.is_active
+             and i.approved_by is not null and c.name='Machine Spare Parts'));
+set role authenticated;
+select _t.eq('32c adding the same name again returns the same item',
+  add_item((select id from categories where name='Machine Spare Parts' and ledger_side='debit'), 'GASKET RING'),
+  (select id from items where canonical_name='Gasket Ring'));
+select _t.eq('32d a merged spelling resolves to the item it was merged into',
+  add_item((select id from categories where name='Staff Welfare - Food & Beverage'), 'workers tea'),
+  (select id from items where canonical_name='Tea' and ledger_side='debit'));
+select _t.blocked('32e a name used in another category is not duplicated',
+  $$select add_item((select id from categories where name='Tools & Instruments'), 'Tea')$$,
+  'already exists under');
+reset role;
+reset request.jwt.claim.sub;
+select _t.eq('32f no duplicate rows were created',
+  (select count(*)::int from items where lower(canonical_name) in ('gasket ring','tea')
+     and ledger_side='debit'), 2);
+
 -- ============================== results ===================================
 \echo ''
 select lpad(seq::text,3) || '  ' || rpad(label, 68, ' ') || '  ' || outcome as "RESULT"

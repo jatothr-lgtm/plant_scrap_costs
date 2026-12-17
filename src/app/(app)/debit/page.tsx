@@ -18,7 +18,8 @@ export default async function DebitPage() {
         </p>
       </div>
       <EntryForm side="debit" plants={plants} access={access} items={items}
-                 thresholds={thresholds} canOverride={canOverride} />
+                 thresholds={thresholds} canOverride={canOverride}
+                 canAddItems={canOverride} />
     </div>
   );
 }
