@@ -7,6 +7,10 @@ export type UserStatus = 'pending' | 'active' | 'suspended' | 'rejected';
 
 export interface Plant { id: string; code: string; name: string; is_active: boolean }
 
+/** Where the signed-in user stands with a plant. */
+export type PlantAccessState = 'granted' | 'pending' | 'rejected' | 'none';
+export type PlantAccessMap = Record<string, PlantAccessState>;
+
 export interface Profile {
   id: string; full_name: string; email: string; phone: string | null;
   role: UserRole; status: UserStatus; requested_plant_code: string | null;

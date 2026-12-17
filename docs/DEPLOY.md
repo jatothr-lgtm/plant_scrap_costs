@@ -121,23 +121,31 @@ While there, Authentication → Settings → turn on **leaked password protectio
 
 ---
 
-## Part D — First admin
+## Part D — Admins and plant access
 
-Register through the app (**Register now**, email and password). The database creates the profile as `pending` data entry, whatever the browser sends.
-Then, once, in the SQL Editor:
+Anyone can register (**Register now**, email and password) and sign in straight away as data entry,
+with no plants. The first time they pick a plant they don't have, the app asks the Admin for it; the
+Admin approves or rejects under **Admin → Plant access**. Until then that plant's entries, balance and
+invoices stay hidden from them.
+
+Admins are listed in `app_settings.admin_emails` (seeded with `jatoth.r@farmley.com`). A listed address
+becomes Admin, with every plant, as soon as its email is confirmed. To add another:
 
 ```sql
-update profiles
-set role = 'admin', status = 'active', approved_at = now()
-where email = '<your-email>';
-
-insert into user_plants (user_id, plant_id)
-select p.id, pl.id from profiles p cross join plants pl
-where p.email = '<your-email>'
-on conflict do nothing;
+update app_settings
+set value = value || '["someone@farmley.com"]'::jsonb
+where key = 'admin_emails';
 ```
 
-Everyone after that registers the same way and is approved from **Admin → Users**.
+An account that already exists is promoted by hand:
+
+```sql
+update profiles set role = 'admin', status = 'active', approved_at = now()
+where email = '<email>';
+insert into user_plants (user_id, plant_id)
+select p.id, pl.id from profiles p cross join plants pl
+where p.email = '<email>' on conflict do nothing;
+```
 
 ---
 

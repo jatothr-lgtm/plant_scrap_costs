@@ -23,7 +23,8 @@ frontend cannot bypass them.
 | Nobody approves their own entry | `approver_not_creator` |
 | An approved transaction cannot be edited | `trg_immutable_approved` |
 | A debit must say what it was purchased for | `debit_needs_purchase_for` |
-| A new account is always pending data entry; nobody can register as an admin | `on_auth_user_created` · `profiles_insert_self` |
+| Anyone can register; a new account is data entry with no plants, and nobody can register as an admin | `on_auth_user_created` · `profiles_insert_self` |
+| A plant is seen only after an Admin approves the user's first request for it | `plant_access_requests` · `trg_access_decided` |
 | An item awaiting categorisation cannot be used | `trg_sync_category` |
 | The same invoice image cannot be reused | `unique (image_hash)` |
 | The same invoice number from one vendor cannot be paid twice | `unique (vendor_gstin, invoice_number)` |
@@ -38,7 +39,7 @@ bash supabase/test/run_tests.sh      # needs a local Postgres; set PGHOST/PGPORT
 It creates a scratch database, applies the shim and every migration in order, and runs
 `supabase/test/01_rules_test.sql`: **80 assertions** covering each expected block, each permitted
 path, RLS (run as the `authenticated` role with a JWT `sub` claim, as PostgREST does), storage
-scoping and the Kundli reconciliation. Exits non-zero on any failure. Last run: 80 PASS, 0 FAIL.
+scoping and the Kundli reconciliation. Exits non-zero on any failure. Last run: 94 PASS, 0 FAIL.
 
 ## Hosted database
 
@@ -75,12 +76,12 @@ disagrees (102 rows, noted on each).
 
 ```
 src/
-  app/(auth)/        login · register · pending-approval
+  app/(auth)/        login · register · pending (suspended accounts)
   app/(app)/         dashboard · credit · debit · approvals · admin
   app/api/ocr/       invoice field extraction + amount cross-check (server-side)
   app/api/sheets/    one-way push of approved rows to Google Sheets
   app/(app)/admin/reports/  unverified proof · variance · override rate · manual entry · exceptions
-  components/        invoice-capture · entry-form · approval-list · admin-users · ui
+  components/        invoice-capture · entry-form · approval-list · admin-access · plant-access · plant-tiles · ui
   lib/               actions · queries · types · validation · settings · offline queue · format
 scripts/             generators for the item master and the Kundli history
 supabase/

@@ -4,9 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { Card, CardBody, CardHeader, Badge } from '@/components/ui';
 import { type PlantBalance } from '@/lib/types';
 import { formatINR, formatDate, formatMonth } from '@/lib/format';
+import { loadPlantAccess } from '@/lib/queries';
+import { PlantTiles } from '@/components/plant-tiles';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
+  const { plants, access } = await loadPlantAccess();
 
   const { data: balances } = await supabase
     .from('plant_balances').select('*').order('name');
@@ -34,6 +37,17 @@ export default async function DashboardPage() {
           it is not a pool any plant can spend from.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <h2 className="font-semibold">Plants</h2>
+          <p className="mt-0.5 text-sm text-neutral-500">
+            Tap a plant to start. The first time you pick a plant that isn&apos;t yours, the Admin is
+            asked to approve it.
+          </p>
+        </CardHeader>
+        <CardBody><PlantTiles plants={plants} access={access} /></CardBody>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><CardBody>
@@ -77,7 +91,7 @@ export default async function DashboardPage() {
               ))}
               {!rows.length && (
                 <tr><td colSpan={5} className="px-5 py-8 text-center text-neutral-500">
-                  No plants visible to your account yet.
+                  No plant approved for you yet. Tap a plant above to request it.
                 </td></tr>
               )}
             </tbody>

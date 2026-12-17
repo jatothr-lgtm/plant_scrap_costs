@@ -5,14 +5,14 @@ import { loadEntryContext } from '@/lib/queries';
 import { Alert } from '@/components/ui';
 
 export default async function CreditPage() {
-  const { plants, items, thresholds, canOverride } = await loadEntryContext('credit');
+  const { plants, access, items, thresholds, canOverride } = await loadEntryContext('credit');
   if (!plants.length) {
-    return <Alert tone="amber">You are not assigned to any plant yet. Ask an Admin to grant access.</Alert>;
+    return <Alert tone="amber">No plants are set up yet. Ask an Admin.</Alert>;
   }
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Scrap Sale</h1>
-      <EntryForm side="credit" plants={plants} items={items}
+      <EntryForm side="credit" plants={plants} access={access} items={items}
                  thresholds={thresholds} canOverride={canOverride} />
     </div>
   );

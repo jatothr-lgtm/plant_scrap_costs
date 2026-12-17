@@ -185,43 +185,42 @@ export async function attachInvoice(input: {
   } catch (e) { return toError(e); }
 }
 
-/** Admin approves a pending registration and assigns plants. */
-export async function approveRegistration(
-  userId: string, role: string, plantIds: string[],
+/**
+ * The first time a user picks a plant they do not hold, they ask for it. The
+ * database refuses a second request for the same plant, a request for a plant
+ * already held, and a request on someone else's behalf.
+ */
+export async function requestPlantAccess(plantId: string): Promise<ActionResult> {
+  try {
+    const { supabase, user } = await me();
+    const { error } = await supabase.from('plant_access_requests')
+      .insert({ user_id: user.id, plant_id: plantId });
+    if (error && !error.message.includes('duplicate key')) throw new Error(error.message);
+    revalidatePath('/', 'layout');
+    return { ok: true, message: 'Request sent. An Admin will approve it.' };
+  } catch (e) { return toError(e); }
+}
+
+/** Admin approves or rejects a plant access request; approving can also set the role. */
+export async function decidePlantAccess(
+  requestId: string, approve: boolean, role?: string,
 ): Promise<ActionResult> {
   try {
     const { supabase, profile } = await me();
     if (profile.role !== 'admin') {
-      return { ok: false, error: 'Only an Admin can approve registrations.' };
+      return { ok: false, error: 'Only an Admin can decide plant access.' };
     }
-    const { error } = await supabase.from('profiles').update({
-      status: 'active', role, approved_by: profile.id,
-      approved_at: new Date().toISOString(),
-    }).eq('id', userId);
+    const { data: req, error } = await supabase.from('plant_access_requests')
+      .update({ status: approve ? 'approved' : 'rejected' })
+      .eq('id', requestId).eq('status', 'pending')
+      .select('user_id').single();
     if (error) throw new Error(error.message);
-
-    if (plantIds.length) {
-      await supabase.from('user_plants').upsert(
-        plantIds.map((plant_id) => ({ user_id: userId, plant_id })),
-      );
+    if (approve && role && req) {
+      const { error: e2 } = await supabase.from('profiles').update({ role }).eq('id', req.user_id);
+      if (e2) throw new Error(e2.message);
     }
     revalidatePath('/admin/users');
-    return { ok: true, message: 'Access granted.' };
-  } catch (e) { return toError(e); }
-}
-
-export async function rejectRegistration(userId: string): Promise<ActionResult> {
-  try {
-    const { supabase, profile } = await me();
-    if (profile.role !== 'admin') {
-      return { ok: false, error: 'Only an Admin can reject registrations.' };
-    }
-    const { error } = await supabase.from('profiles')
-      .update({ status: 'rejected', approved_by: profile.id, approved_at: new Date().toISOString() })
-      .eq('id', userId);
-    if (error) throw new Error(error.message);
-    revalidatePath('/admin/users');
-    return { ok: true, message: 'Registration rejected.' };
+    return { ok: true, message: approve ? 'Access granted.' : 'Request rejected.' };
   } catch (e) { return toError(e); }
 }
 

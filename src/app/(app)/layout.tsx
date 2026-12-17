@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: '/credit', label: 'Scrap Sale', show: profile.role !== 'viewer' },
     { href: '/debit', label: 'Expenses', show: profile.role !== 'viewer' },
     { href: '/approvals', label: 'Approvals', show: canApprove },
-    { href: '/admin/users', label: 'Users', show: isAdmin },
+    { href: '/admin/users', label: 'Plant access', show: isAdmin },
     { href: '/admin/items', label: 'Items', show: isAdmin },
     { href: '/admin/overrides', label: 'Overrides', show: canApprove },
     { href: '/admin/reports', label: 'Reports', show: canApprove },
