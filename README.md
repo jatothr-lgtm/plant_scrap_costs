@@ -21,7 +21,7 @@ frontend cannot bypass them.
 | One bill can hold many items from different categories; every line shares the bill's plant, side, date and invoice, and OCR checks the bill total | `trg_bill_consistency` · `bill_id` |
 | Status can only move draft → submitted → approved/rejected; a rejection needs a reason | `enforce_immutable_approved` · `rejection_needs_reason` |
 | Nobody overrides their own entry | `override_not_self` |
-| Nobody approves their own entry | `approver_not_creator` |
+| Only a Plant Head or Admin approves (they may approve their own entries) | `enforce_approver_authority` |
 | An approved transaction cannot be edited | `trg_immutable_approved` |
 | A debit must say what it was purchased for | `debit_needs_purchase_for` |
 | Anyone can register; a new account is data entry with no plants, and nobody can register as an admin | `on_auth_user_created` · `profiles_insert_self` |

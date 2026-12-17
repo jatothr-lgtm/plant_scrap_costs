@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     return new Response('Unauthorized\r\n', { status: 401, headers: { 'content-type': 'text/plain' } });
   }
 
-  const built = await buildLedgerTabs();
+  const built = await buildLedgerTabs(new URL(req.url).origin);
   if (!built.ok) {
     return new Response(`Error,${built.error.replace(/[,\r\n]/g, ' ')}\r\n`, {
       status: 500, headers: { 'content-type': 'text/csv; charset=utf-8' },

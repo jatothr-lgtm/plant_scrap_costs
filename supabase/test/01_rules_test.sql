@@ -322,21 +322,31 @@ end $$;
 do $$
 declare t uuid; t2 uuid; t3 uuid;
 begin
-  -- 12 Self-approval is refused — even for a Plant Head, who may approve
-  --    everyone else's entries but never their own
+  -- 12 A Plant Head (or Admin) may approve an entry they entered themselves
   t := _t.draft('debit', (select item_cash from _t.ref), 640,
                 p_by => (select head from _t.ref));
   perform _t.proof(t, 'hash-0030');
   update transactions set status='submitted' where id = t;
-  perform _t.blocked('12  self-approval is refused',
+  perform _t.ok('12  a Plant Head can approve their own entry',
     format('update transactions set status=''approved'', approved_by=%L, approved_at=now()
-            where id=%L', (select head from _t.ref), t),
-    'approver_not_creator');
+            where id=%L', (select head from _t.ref), t));
 
   -- 13 Approval by a different user succeeds
+  t3 := _t.draft('debit', (select item_cash from _t.ref), 330);
+  perform _t.proof(t3, 'hash-0033');
+  update transactions set status='submitted' where id = t3;
   perform _t.ok('13  approval by a different user succeeds',
     format('update transactions set status=''approved'', approved_by=%L, approved_at=now()
-            where id=%L', (select admin from _t.ref), t));
+            where id=%L', (select admin from _t.ref), t3));
+
+  -- 13b an operator still cannot approve, not even their own entry
+  t2 := _t.draft('debit', (select item_cash from _t.ref), 95);
+  perform _t.proof(t2, 'hash-0034');
+  update transactions set status='submitted' where id = t2;
+  perform _t.blocked('13b an operator cannot approve their own entry',
+    format('update transactions set status=''approved'', approved_by=%L, approved_at=now()
+            where id=%L', (select op from _t.ref), t2),
+    'Only a Plant Head or an Admin can approve');
 
   -- 13a but not by just anybody: a data_entry user cannot approve
   t2 := _t.draft('debit', (select item_cash from _t.ref), 120,
@@ -899,6 +909,26 @@ select _t.ok('30e an Admin can upload to any plant',
     values ('invoices', 'INDORE/2026/12/aaaa-555.heic')$$);
 reset role;
 reset request.jwt.claim.sub;
+
+-- ===========================================================================
+-- 31  Duplicate items are merged into one dropdown entry
+-- ===========================================================================
+select _t.eq('31  only one active carton-damage item remains',
+  (select count(*)::int from items where ledger_side='credit' and is_active
+     and canonical_name in ('Carton Damaged','Cartons Damaged','Damaged Carton')), 1);
+select _t.truth('31a the old spellings still match the kept item',
+  (select count(*) from item_variants v join items i on i.id=v.item_id
+    where i.canonical_name='Damaged Carton'
+      and v.raw_variant in ('Carton Damaged','Cartons Damaged')) = 2);
+select _t.truth('31b approved history keeps its original item',
+  exists (select 1 from transactions t join items i on i.id=t.item_id
+           where i.canonical_name='Cartons Damaged' and t.status='approved'));
+select _t.eq('31c the Kundli balance is unchanged by the merge',
+  (select round(sum(case when ledger_side='credit' then amount else -amount end), 3)
+     from transactions t join plants p on p.id=t.plant_id
+    where p.code='KUNDLI' and t.legacy), 176085.055);
+select _t.ok('31d an item can be updated (audit trigger)',
+  $$update items set uom = uom where canonical_name='Damaged Carton'$$);
 
 -- ============================== results ===================================
 \echo ''
