@@ -14,7 +14,7 @@ export default async function AdminItemsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Item master</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Item master</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Users choose from this list only. Anything new waits here until you give it a category.
         </p>

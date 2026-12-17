@@ -57,7 +57,7 @@ export default function RegisterPage() {
   return (
     <Card>
       <CardHeader>
-        <h1 className="text-lg font-semibold">Register now</h1>
+        <h1 className="text-lg font-semibold">Create your account</h1>
         <p className="mt-0.5 text-sm text-neutral-500">
           Create your account with your email and a password.
         </p>
@@ -76,7 +76,7 @@ export default function RegisterPage() {
             {busy ? 'Creating account…' : 'Register now'}
           </Button>
           <p className="text-center text-sm text-neutral-500">
-            Already registered? <Link href="/login" className="font-medium underline">Sign in</Link>
+            Already registered? <Link href="/login" className="font-semibold text-brand-700 hover:underline dark:text-brand-200">Sign in</Link>
           </p>
           <p className="text-center text-xs text-neutral-400">
             An administrator assigns your plant before you can record entries.

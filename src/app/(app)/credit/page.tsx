@@ -2,7 +2,7 @@
 
 import { EntryForm } from '@/components/entry-form';
 import { loadEntryContext } from '@/lib/queries';
-import { Alert } from '@/components/ui';
+import { Alert, PageHeader } from '@/components/ui';
 
 export default async function CreditPage() {
   const { plants, access, items, thresholds, canOverride } = await loadEntryContext('credit');
@@ -10,8 +10,8 @@ export default async function CreditPage() {
     return <Alert tone="amber">No plants are set up yet. Ask an Admin.</Alert>;
   }
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Scrap Sale</h1>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader title="Scrap Sale" description="Money received for waste material or by-product sold from the plant." />
       <EntryForm side="credit" plants={plants} access={access} items={items}
                  thresholds={thresholds} canOverride={canOverride} />
     </div>

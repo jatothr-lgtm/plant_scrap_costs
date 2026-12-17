@@ -30,7 +30,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Profile</h1>
+      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Profile</h1>
 
       <Card>
         <CardHeader><h2 className="font-semibold">Your details</h2></CardHeader>

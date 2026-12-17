@@ -25,7 +25,7 @@ export default function LoginPage() {
   return (
     <Card>
       <CardHeader>
-        <h1 className="text-lg font-semibold">Scrap Ledger</h1>
+        <h1 className="text-lg font-semibold">Welcome back</h1>
         <p className="mt-0.5 text-sm text-neutral-500">Sign in to record scrap sales and expenses.</p>
       </CardHeader>
       <CardBody>
@@ -39,7 +39,7 @@ export default function LoginPage() {
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
           <p className="text-center text-sm text-neutral-500">
-            New here? <Link href="/register" className="font-medium underline">Register now</Link>
+            New here? <Link href="/register" className="font-semibold text-brand-700 hover:underline dark:text-brand-200">Register now</Link>
           </p>
         </form>
       </CardBody>

@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { UserMenu } from '@/components/user-menu';
 import { OfflineQueue } from '@/components/offline-queue';
+import { UserMenu } from '@/components/user-menu';
+import { DesktopNav, MobileNav, type NavItem } from '@/components/app-nav';
+import { Logo } from '@/components/logo';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -17,38 +19,40 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const isAdmin = profile.role === 'admin';
   const canApprove = isAdmin || profile.role === 'plant_head';
+  const canEnter = profile.role !== 'viewer';
 
-  const nav = [
-    { href: '/dashboard', label: 'Dashboard', show: true },
-    { href: '/credit', label: 'Scrap Sale', show: profile.role !== 'viewer' },
-    { href: '/debit', label: 'Expenses', show: profile.role !== 'viewer' },
-    { href: '/approvals', label: 'Approvals', show: canApprove },
-    { href: '/admin/users', label: 'Plant access', show: isAdmin },
-    { href: '/admin/items', label: 'Items', show: isAdmin },
-    { href: '/admin/overrides', label: 'Overrides', show: canApprove },
-    { href: '/admin/reports', label: 'Reports', show: canApprove },
-  ].filter((n) => n.show);
+  const nav: (NavItem & { show: boolean })[] = [
+    { key: 'dashboard', href: '/dashboard', label: 'Dashboard', short: 'Home', show: true },
+    { key: 'credit', href: '/credit', label: 'Scrap Sale', short: 'Sale', show: canEnter },
+    { key: 'debit', href: '/debit', label: 'Expenses', short: 'Expense', show: canEnter },
+    { key: 'approvals', href: '/approvals', label: 'Approvals', short: 'Approve', show: canApprove },
+    { key: 'access', href: '/admin/users', label: 'Plant access', short: 'Access', show: isAdmin },
+    { key: 'items', href: '/admin/items', label: 'Items', short: 'Items', show: isAdmin },
+    { key: 'overrides', href: '/admin/overrides', label: 'Overrides', short: 'Overrides', show: canApprove },
+    { key: 'reports', href: '/admin/reports', label: 'Reports', short: 'Reports', show: canApprove },
+  ];
+  const items: NavItem[] = nav.filter((n) => n.show)
+    .map((n) => ({ key: n.key, href: n.href, label: n.label, short: n.short }));
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900">
-      <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/dashboard" className="font-semibold">Scrap Ledger</Link>
-          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href}
-                    className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100">
-                {n.label}
-              </Link>
-            ))}
-          </nav>
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-neutral-200/80 bg-white/90 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:h-16 sm:px-6">
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="Scrap Ledger home">
+            <Logo />
+            <span className="text-[15px] font-semibold tracking-tight">Scrap Ledger</span>
+          </Link>
+          <DesktopNav items={items} />
           <UserMenu name={profile.full_name} email={profile.email ?? user.email ?? ''} role={profile.role} />
         </div>
       </header>
-      <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+
+      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-28 pt-5 sm:px-6 sm:pt-8 lg:pb-12">
         <OfflineQueue />
         {children}
       </main>
+
+      <MobileNav items={items} />
     </div>
   );
 }
