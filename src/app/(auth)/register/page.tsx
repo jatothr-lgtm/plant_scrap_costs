@@ -26,7 +26,7 @@ export default function RegisterPage() {
     // The server creates the account already confirmed and signs it in, so
     // there is no confirmation email to wait for.
     const res = await registerAndSignIn(parsed.data);
-    if (res.ok) { router.push('/dashboard'); router.refresh(); return; }
+    if (res.ok) { router.replace('/dashboard'); return; }
     if (!res.noServiceKey) { setError(res.error); setBusy(false); return; }
 
     // Fallback when the server has no service key: the ordinary sign-up.
@@ -39,7 +39,7 @@ export default function RegisterPage() {
       options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     if (error) { setError(error.message); setBusy(false); return; }
-    if (data.session) { router.push('/dashboard'); router.refresh(); return; }
+    if (data.session) { router.replace('/dashboard'); return; }
     setCheckEmail(true); setBusy(false);
   }
 

@@ -39,16 +39,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // An approved account is required: a pending user is held at /pending.
-  if (user && !isPublic) {
-    const { data: profile } = await supabase
-      .from('profiles').select('status').eq('id', user.id).single();
-    if (profile?.status !== 'active') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/pending';
-      return NextResponse.redirect(url);
-    }
-  }
+  // Whether the account is approved is checked once, by the app layout, which
+  // sends a pending user to /pending; repeating that query here added a
+  // database round trip to every request and every prefetch. The database
+  // (RLS) refuses a pending user's reads and writes either way.
 
   return response;
 }

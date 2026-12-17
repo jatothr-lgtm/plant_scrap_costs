@@ -1,7 +1,7 @@
 // Per-user data behind auth: never prerender this route.
 
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCurrentProfile } from '@/lib/supabase/server';
 import { AdminAccess, type AccessRequestRow } from '@/components/admin-access';
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui';
 
@@ -9,10 +9,9 @@ type One<T> = T | T[] | null;
 const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v);
 
 export default async function AdminUsersPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: me } = await supabase.from('profiles').select('role').eq('id', user!.id).single();
+  const me = await getCurrentProfile();
   if (me?.role !== 'admin') redirect('/dashboard');
+  const supabase = await createClient();
 
   const [{ data: reqs }, { data: people }] = await Promise.all([
     supabase.from('plant_access_requests')
