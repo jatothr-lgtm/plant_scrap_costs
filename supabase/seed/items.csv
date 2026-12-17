@@ -1,0 +1,491 @@
+ledger_side,category_name,canonical_item_name,payment_rule,erp_item_group,raw_variants
+credit,Carton & Paper Scrap,Carton Damaged,INCOME,Scrap / By-product,carton damaged
+credit,Carton & Paper Scrap,Cartons Damaged,INCOME,Scrap / By-product,Cartons Damaged
+credit,Carton & Paper Scrap,Damaged Carton,INCOME,Scrap / By-product,damged carton
+credit,Carton & Paper Scrap,Raw Carton,INCOME,Scrap / By-product,raw carton
+credit,"Containers, Buckets & Drums",Bucket,INCOME,Scrap / By-product,BUCKET
+credit,"Containers, Buckets & Drums",Cashew Empty Bucket,INCOME,Scrap / By-product,cashew empty bucket
+credit,"Containers, Buckets & Drums",Empty Bucket,INCOME,Scrap / By-product,empty bucket
+credit,"Containers, Buckets & Drums",Empty Cashew Bucket,INCOME,Scrap / By-product,empty cashew bucket- Khushi
+credit,"Containers, Buckets & Drums",Honey Empty Drum,INCOME,Scrap / By-product,honey empty drum
+credit,Metal & Tin Scrap,Cashew Empty Tin,INCOME,Scrap / By-product,cashew empty Tin
+credit,Metal & Tin Scrap,Empty Tin,INCOME,Scrap / By-product,EMPTY TIN
+credit,Plastic & Packaging Scrap,Dates Used Ld,INCOME,Scrap / By-product,dates  used LD
+credit,Plastic & Packaging Scrap,Hdpe Bag,INCOME,Scrap / By-product,HDPE BAG
+credit,Plastic & Packaging Scrap,Trial Floor Scrap Material Sold Surenderji,INCOME,Scrap / By-product,trial & floor scrap material(sold by surenderji)
+credit,Plastic & Packaging Scrap,Used Ld Panni,INCOME,Scrap / By-product,Used LD/ panni
+credit,Plastic & Packaging Scrap,Used Ld Panni Dates,INCOME,Scrap / By-product,Used LD/ panni - dates
+credit,Plastic & Packaging Scrap,Waste Wrapper,INCOME,Scrap / By-product,waste wraper
+credit,Rejected / By-product Material,Rejected Scrap Material Cow Feed,INCOME,Scrap / By-product,rejected scrap material ( jyoti cow feed)
+credit,Uncategorised - Needs Review,Neelam Pal,INCOME,Scrap / By-product,neelam pal
+credit,Uncategorised - Needs Review,Renu Devi,INCOME,Scrap / By-product,Renu devi
+credit,Uncategorised - Needs Review,Soni Devi,INCOME,Scrap / By-product,soni devi
+debit,Civil & Construction Material,Back Yard Old Scrap Cleaning,CASH ALLOWED,Consumable,back yard old scrap cleaning
+debit,Civil & Construction Material,Cement,CASH ALLOWED,Consumable,cement|cement 01 bag
+debit,Civil & Construction Material,Dust Construction Related Work,CASH ALLOWED,Consumable,dust for construction related work
+debit,Civil & Construction Material,Gitti,CASH ALLOWED,Consumable,gitti
+debit,Civil & Construction Material,Pvc Gitti,CASH ALLOWED,Consumable,pvc gitti
+debit,Civil & Construction Material,Rodi,CASH ALLOWED,Consumable,rodi
+debit,Electrical Components & Fittings,Board,CASH ALLOWED,Consumable,16ampere board
+debit,Electrical Components & Fittings,Brass Socket Clamp Hosepipe Brass Nipple,CASH ALLOWED,Consumable,"Brass socket,clamp,hosepipe brass nipple"
+debit,Electrical Components & Fittings,Cable Tie,CASH ALLOWED,Consumable,"10"" cable tie|cable tie 4""|cable tie 8"""
+debit,Electrical Components & Fittings,Combined Board,CASH ALLOWED,Consumable,combined   board
+debit,Electrical Components & Fittings,Electric Board,CASH ALLOWED,Consumable,8*6 electric board
+debit,Electrical Components & Fittings,Emegency Switch,CASH ALLOWED,Consumable,emegency switch
+debit,Electrical Components & Fittings,Extension Board,CASH ALLOWED,Consumable,extension board
+debit,Electrical Components & Fittings,Mcb Sp,CASH ALLOWED,Consumable,10 amp mcb sp
+debit,Electrical Components & Fittings,Modul Box,CASH ALLOWED,Consumable,modul box
+debit,Electrical Components & Fittings,Not Nc Switch,CASH ALLOWED,Consumable,not nc switch
+debit,Electrical Components & Fittings,Pole Mcb Production,CASH ALLOWED,Consumable,32 ampere 4 pole MCB for production(ravi+pramod)
+debit,Electrical Components & Fittings,Poster Nail,CASH ALLOWED,Consumable,poster nail
+debit,Electrical Components & Fittings,Push Button,CASH ALLOWED,Consumable,push button
+debit,Electrical Components & Fittings,Socket,CASH ALLOWED,Consumable,"1""socket|2'socket|6amp socket|socket"
+debit,Electrical Components & Fittings,Switch,CASH ALLOWED,Consumable,6 amp.switch|6amp switch|SWITCH
+debit,Electrical Components & Fittings,Three Pin,CASH ALLOWED,Consumable,three pin 10 nos
+debit,Electrical Components & Fittings,Top,CASH ALLOWED,Consumable,16 amp top|6Amp top
+debit,Electrical Components & Fittings,Tube Light,CASH ALLOWED,Consumable,tube light
+debit,Fans & Cooling / HVAC,Ac Cell Board Pin Lock,PO REQUIRED,Fixed Assets,"ac cell,board pin,lock"
+debit,Fans & Cooling / HVAC,Ac Remote Cell,PO REQUIRED,Fixed Assets,ac remote cell
+debit,Fans & Cooling / HVAC,Ac Water Outlet Pipe,PO REQUIRED,Fixed Assets,ac water outlet pipe
+debit,Fans & Cooling / HVAC,Aluminium Fan Blade,PO REQUIRED,Fixed Assets,aluminium fan blade
+debit,Fans & Cooling / HVAC,Cooler,PO REQUIRED,Fixed Assets,cooler
+debit,Fans & Cooling / HVAC,Exhaust Jali,PO REQUIRED,Fixed Assets,exaust jali
+debit,Fans & Cooling / HVAC,Fan,PO REQUIRED,Fixed Assets,Fan
+debit,Fans & Cooling / HVAC,Fan Blade,PO REQUIRED,Fixed Assets,fan blade
+debit,Fans & Cooling / HVAC,Fan Pankhudi,PO REQUIRED,Fixed Assets,Fan pankhudi
+debit,Fans & Cooling / HVAC,Fan Pati,PO REQUIRED,Fixed Assets,fan Pati
+debit,Fans & Cooling / HVAC,Fastner Fan Wall Mount,PO REQUIRED,Fixed Assets,fastner for fan- wall mount
+debit,Fans & Cooling / HVAC,Fastner Fan Wall Mount Cylender Stand,PO REQUIRED,Fixed Assets,fastner for fan- wall mount (cylender stand)
+debit,Fans & Cooling / HVAC,Hardware Mseal Inchitape Lock Fatta Blade Ceiling Fan Blade Capacitor,PO REQUIRED,Fixed Assets,"hardware- 250g mseal,inchitape,lock,fatta blade,ceiling fan blade,capacitor etc"
+debit,Fans & Cooling / HVAC,Pipe Ac Water Outlet,PO REQUIRED,Fixed Assets,pipe for ac water outlet
+debit,Fans & Cooling / HVAC,R404 Gas Cooling Tunnel,PO REQUIRED,Fixed Assets,R404 Gas for cooling tunnel 01
+debit,Fans & Cooling / HVAC,R404 Gas Cylender,PO REQUIRED,Fixed Assets,R404 Gas cylender
+debit,Fans & Cooling / HVAC,Room Heater Gaurd Room Year Garrenty,PO REQUIRED,Fixed Assets,room heater for gaurd room(1 year garrenty)
+debit,Fans & Cooling / HVAC,Small Fan Bar Line,PO REQUIRED,Fixed Assets,small fan for bar line
+debit,Fans & Cooling / HVAC,Standee Fan,PO REQUIRED,Fixed Assets,Standee Fan|standy fan
+debit,Fans & Cooling / HVAC,Steel Jali Big Exhaust Cover Frame,PO REQUIRED,Fixed Assets,steel jali for big exaust -cover frame
+debit,Fans & Cooling / HVAC,Wall Mount Fan,PO REQUIRED,Fixed Assets,wall mount fan
+debit,"Furniture, Fixtures & Equipment",Big Small Wt Scale,PO REQUIRED,Fixed Assets,"4 big 200kg + 2 small 5kg wt scale purchased ,paid  by Vaibhav sir"
+debit,"Furniture, Fixtures & Equipment",Carton Wheels Ss Bulk Containe Kadhai Area,PO REQUIRED,Fixed Assets,carton wheels - for ss bulk containe kadhai area
+debit,"Furniture, Fixtures & Equipment",Entry Gate Rubber Mat,PO REQUIRED,Fixed Assets,entry gate rubber mat 226 sqf
+debit,"Furniture, Fixtures & Equipment",Godown Lock,PO REQUIRED,Fixed Assets,godown lock
+debit,"Furniture, Fixtures & Equipment",Hanger,PO REQUIRED,Fixed Assets,hanger
+debit,"Furniture, Fixtures & Equipment",Hose Pipe Kadhai,PO REQUIRED,Fixed Assets,hose pipe for kadhai
+debit,"Furniture, Fixtures & Equipment",Kadhai Palta N Lighter,PO REQUIRED,Fixed Assets,kadhai palta n lighter
+debit,"Furniture, Fixtures & Equipment",Mat Green Colour,PO REQUIRED,Fixed Assets,mat green colour
+debit,"Furniture, Fixtures & Equipment",Mirror,PO REQUIRED,Fixed Assets,mirror 2*2
+debit,"Furniture, Fixtures & Equipment",Mortar Pestle Lab,PO REQUIRED,Fixed Assets,Mortar and pestle for lab
+debit,"Furniture, Fixtures & Equipment",Office Table,PO REQUIRED,Fixed Assets,office table
+debit,"Furniture, Fixtures & Equipment",Plastic Chair,PO REQUIRED,Fixed Assets,plastic chair
+debit,"Furniture, Fixtures & Equipment",Rack Chair,PO REQUIRED,Fixed Assets,"3 rack,05 chair"
+debit,"Furniture, Fixtures & Equipment",Rack Document Storage,PO REQUIRED,Fixed Assets,rack for document storage
+debit,"Furniture, Fixtures & Equipment",Sink Canteen,PO REQUIRED,Fixed Assets,sink for canteen
+debit,"Furniture, Fixtures & Equipment",Soap Dispenser Plastic,PO REQUIRED,Fixed Assets,soap dispenser plastic
+debit,"Furniture, Fixtures & Equipment",Soap Dispenser Ss,PO REQUIRED,Fixed Assets,soap dispenser SS 304
+debit,"Furniture, Fixtures & Equipment",Solding Machine,PO REQUIRED,Fixed Assets,solding machine
+debit,"Furniture, Fixtures & Equipment",Ss Angel Cash Tray,PO REQUIRED,Fixed Assets,ss angel for cash tray
+debit,"Furniture, Fixtures & Equipment",Ss Container Wheels Drill Machine Blade Cutting Wheel,PO REQUIRED,Fixed Assets,ss container wheels & drill machine blade/cutting wheel
+debit,"Furniture, Fixtures & Equipment",Ss Dhama,PO REQUIRED,Fixed Assets,ss dhama
+debit,"Furniture, Fixtures & Equipment",Ss Scale,PO REQUIRED,Fixed Assets,SS scale 12 inch
+debit,"Furniture, Fixtures & Equipment",Ss Sheet Cash Tray Equipment Making Red Tape Regmark Pipe,PO REQUIRED,Fixed Assets,"SS sheet for cash tray and other equipment making(285/kg),3pc red tape,4 regmark,1 pc pipe etc"
+debit,"Furniture, Fixtures & Equipment",Ss Tanki Conatiner Fried Almond Cashew Store,PO REQUIRED,Fixed Assets,SS Tanki /conatiner for fried almond cashew store .(06 nos)-15.3 /kg|SS Tanki /conatiner for fried almond cashew store .(10 nos)-280/kg
+debit,"Furniture, Fixtures & Equipment",Ss Tanki Dhama,PO REQUIRED,Fixed Assets,"ss tanki,dhame"
+debit,"Furniture, Fixtures & Equipment",Stamp,PO REQUIRED,Fixed Assets,new stamp purchased
+debit,"Furniture, Fixtures & Equipment",Stapler Pin Punching Mc Scale Maintenanc,PO REQUIRED,Fixed Assets,stapler-pin-punching mc-scale -maintenanc
+debit,"Furniture, Fixtures & Equipment",Steel Sink Lab,PO REQUIRED,Fixed Assets,steel sink for  lab
+debit,"Furniture, Fixtures & Equipment",Tea Ketli,PO IF ASSET,Fixed Assets,Tea ketli
+debit,"Furniture, Fixtures & Equipment",Tea Tapeli,PO IF ASSET,Fixed Assets,Tea tapeli 10 ltr
+debit,"Furniture, Fixtures & Equipment",Thermos,PO REQUIRED,Fixed Assets,thermos 2ltr
+debit,"Furniture, Fixtures & Equipment",Tin Jar,PO REQUIRED,Fixed Assets,Tin jar
+debit,"Furniture, Fixtures & Equipment",Tray,PO REQUIRED,Fixed Assets,tray
+debit,"Furniture, Fixtures & Equipment",Water Tank Pipes Elbows Switches Hardware,PO REQUIRED,Fixed Assets,"2000 Ltr Water Tank ,pipes ,elbows ,switches and other hardware"
+debit,"Furniture, Fixtures & Equipment",Weighing Balance,PO REQUIRED,Fixed Assets,weighing balance 5kg
+debit,"Furniture, Fixtures & Equipment",Weighing Balance Transformer,PO REQUIRED,Fixed Assets,weighing balance transformer
+debit,"Furniture, Fixtures & Equipment",Weighing Scale,PO REQUIRED,Fixed Assets,Weighing Scale 200 kg
+debit,Hardware & Fasteners,4lock,CASH ALLOWED,Consumable,4lock
+debit,Hardware & Fasteners,Belt Stitching Thread,CASH ALLOWED,Consumable,belt stitching thread
+debit,Hardware & Fasteners,Bond Seal Lighter,CASH ALLOWED,Consumable,"bond seal, lighter"
+debit,Hardware & Fasteners,Bond Seal Lock,CASH ALLOWED,Consumable,bond seal & Lock for
+debit,Hardware & Fasteners,Canteen Hardware,CASH ALLOWED,Consumable,canteen hardwere
+debit,Hardware & Fasteners,Fastner Bolt,CASH ALLOWED,Consumable,8mm fastner bolt
+debit,Hardware & Fasteners,Hardware,CASH ALLOWED,Consumable,hardware
+debit,Hardware & Fasteners,Hardware Inventory,CASH ALLOWED,Consumable,Hardwere inventory
+debit,Hardware & Fasteners,Hk Hardware,CASH ALLOWED,Consumable,HK & Hardware
+debit,Hardware & Fasteners,Iron Patti Channel Lift,CASH ALLOWED,Consumable,iron patti/channel for lift (50*12)
+debit,Hardware & Fasteners,Jali Ms,CASH ALLOWED,Consumable,jali ms
+debit,Hardware & Fasteners,Jali Ss,CASH ALLOWED,Consumable,jali ss
+debit,Hardware & Fasteners,Keel,CASH ALLOWED,Consumable,keel
+debit,Hardware & Fasteners,Lnk,CASH ALLOWED,Consumable,5 MM LNK
+debit,Hardware & Fasteners,Lock,CASH ALLOWED,Consumable,lock 3
+debit,Hardware & Fasteners,Lock Backyard Gate,CASH ALLOWED,Consumable,lock for backyard gate
+debit,Hardware & Fasteners,Maintenance Room Nut Bolt Hinges,CASH ALLOWED,Consumable,"maintainance room nut-bolt,hinges  etc"
+debit,Hardware & Fasteners,Mm Lnk,CASH ALLOWED,Consumable,6MM MM LNK
+debit,Hardware & Fasteners,Nut Bolt,CASH ALLOWED,Consumable,nut -bolt|nut bolt
+debit,Hardware & Fasteners,Nut Bolt Canteen,CASH ALLOWED,Consumable,nut-bolt canteen
+debit,Hardware & Fasteners,Nylock Nut,CASH ALLOWED,Consumable,6mm nylock nut|8mm nylock nut
+debit,Hardware & Fasteners,Pvs Curtain,CASH ALLOWED,Consumable,pvs curtain 9*4 ft
+debit,Hardware & Fasteners,Screw,CASH ALLOWED,Consumable,35*8 screw|screw
+debit,Hardware & Fasteners,Seal,CASH ALLOWED,Consumable,12 mm seal
+debit,Hardware & Fasteners,Strip Curtain Roll Mnc Engin,CASH ALLOWED,Consumable,STRIP curtain roll -mnc engin.
+debit,Hardware & Fasteners,Wheel,CASH ALLOWED,Consumable,4'wheel|wheel
+debit,Housekeeping & Cleaning Consumables,Amri Paper Jaw Cleaning,CASH ALLOWED,Consumable,amri paper for jaw cleaning
+debit,Housekeeping & Cleaning Consumables,Bamboo Broom,CASH ALLOWED,Consumable,bamboo broom
+debit,Housekeeping & Cleaning Consumables,Bleaching Powder,CASH ALLOWED,Consumable,bleaching powder|bliching powder
+debit,Housekeeping & Cleaning Consumables,Broom Lath,CASH ALLOWED,Consumable,broom lath
+debit,Housekeeping & Cleaning Consumables,Cleaning Cloth,CASH ALLOWED,Consumable,cleaning cloth
+debit,Housekeeping & Cleaning Consumables,Coffee Grinding Machine Mill Bag Cloth,CASH ALLOWED,Consumable,Coffee grinding machine mill bag cloth
+debit,Housekeeping & Cleaning Consumables,Dustfree Broom,CASH ALLOWED,Consumable,dustfree broom
+debit,Housekeeping & Cleaning Consumables,Dustpan,CASH ALLOWED,Consumable,dustpan
+debit,Housekeeping & Cleaning Consumables,Fiber Broom,CASH ALLOWED,Consumable,fiber broom
+debit,Housekeeping & Cleaning Consumables,Full Zadu,CASH ALLOWED,Consumable,full zadu
+debit,Housekeeping & Cleaning Consumables,Garbage Bag,CASH ALLOWED,Consumable,garbage bag
+debit,Housekeeping & Cleaning Consumables,Hk Cleaning Agentes,CASH ALLOWED,Consumable,HK cleaning agentes
+debit,Housekeeping & Cleaning Consumables,Jhadu Full,CASH ALLOWED,Consumable,jhadu full
+debit,Housekeeping & Cleaning Consumables,Long Wooden Stick Jhadu,CASH ALLOWED,Consumable,long wooden stick for jhadu
+debit,Housekeeping & Cleaning Consumables,Mop,CASH ALLOWED,Consumable,mop - 1 bundle
+debit,Housekeeping & Cleaning Consumables,Nepthalin Ball,CASH ALLOWED,Consumable,nepthalin ball
+debit,Housekeeping & Cleaning Consumables,Odonil,CASH ALLOWED,Consumable,odonil
+debit,Housekeeping & Cleaning Consumables,Phenyl,CASH ALLOWED,Consumable,phynyl
+debit,Housekeeping & Cleaning Consumables,Room Freshner,CASH ALLOWED,Consumable,room freshner
+debit,Housekeeping & Cleaning Consumables,Sacket,CASH ALLOWED,Consumable,5pkt sacket
+debit,Housekeeping & Cleaning Consumables,Shik Jhadu,CASH ALLOWED,Consumable,shik jhadu
+debit,Housekeeping & Cleaning Consumables,Sik Broom,CASH ALLOWED,Consumable,sik broom
+debit,Housekeeping & Cleaning Consumables,Sik Jhadu,CASH ALLOWED,Consumable,sik jhadu
+debit,Housekeeping & Cleaning Consumables,Washroom Cleaner Chemical Somax,CASH ALLOWED,Consumable,washroom cleaner -chemical (somax)
+debit,Housekeeping & Cleaning Consumables,Wiper,CASH ALLOWED,Consumable,wiper
+debit,IT & Electronics,Cartridge Fill,PO REQUIRED,Fixed Assets,CARTEGE FILL
+debit,IT & Electronics,Cat Cable Barline Main Hmi Control Forming Line Hmi Hmi Numeric Value Error Resolved,PO REQUIRED,Fixed Assets,CAT cable from barline main hmi control to forming line hmi (hmi numeric value error resolved)
+debit,IT & Electronics,Laptop Charger,PO REQUIRED,Fixed Assets,Laptop charger tarun & sujeet
+debit,IT & Electronics,Laptop Cord,PO REQUIRED,Fixed Assets,Laptop cord
+debit,IT & Electronics,Power Cord,PO REQUIRED,Fixed Assets,power cord
+debit,IT & Electronics,Printer Cartridge Fill,PO REQUIRED,Fixed Assets,printer Cartridge fill
+debit,IT & Electronics,Printer Cartridge Refill,PO REQUIRED,Fixed Assets,printer cartrage - refill
+debit,Labour & Contract Services,2k Ltr Water Tank Washroom Water Tank Installation Pipe Elbow Socket Adhesive,CASH ALLOWED,Consumable,"2K Ltr water tank & washroom water tank installation pipe ,elbow,socket,adhesive etc"
+debit,Labour & Contract Services,A Combined Fan Installation,CASH ALLOWED,Consumable,16 A COMBINED - for fan installation
+debit,Labour & Contract Services,Backyard Water Tank Installation Pipe Elbow Socket Valve Blade,CASH ALLOWED,Consumable,"backyard water tank installation ,pipe,elbow,socket,valve,blade etc"
+debit,Labour & Contract Services,Cashew Almond Roasted Holiday Cash Workers,CASH ALLOWED,Consumable,500 -500 kg cashew almond roasted on holiday . cash payment  workers
+debit,Labour & Contract Services,Hk Labour Outside Labour Chage,CASH ALLOWED,Consumable,hk labour- 02 outside -labour chage
+debit,Labour & Contract Services,Leath Machine Mc Former Bolt Dril,CASH ALLOWED,Consumable,leath machine : mc 2 former bolt 10 mm dril
+debit,Labour & Contract Services,Plant Paint Work Compound Wall Putty Cementation Worker Cash,CASH ALLOWED,Consumable,"plant paint work , compound wall putti cementation ,07 worker cash payment"
+debit,Labour & Contract Services,Silai,CASH ALLOWED,Consumable,06 pc silai
+debit,Labour & Contract Services,Soap Dispenseor Installlation Material N Canteen Electric Board Switches,CASH ALLOWED,Consumable,Soap dispenseor installlation material n canteen electric board switches
+debit,Labour & Contract Services,Ss Pipe Fan Installation Bar Line,CASH ALLOWED,Consumable,SS pipe - for fan installation on bar line
+debit,Labour & Contract Services,Strip Curtain Roll Installation Screw,CASH ALLOWED,Consumable,strip curtain roll installation screw
+debit,Labour & Contract Services,Worker Labour Chok Outside Cleaning Premises Cleaning Before Pepsico Audit,CASH ALLOWED,Consumable,04 worker labour chok for outside cleaning premises cleaning - before pepsico audit
+debit,"Lubricants, Oils & Industrial Chemicals",Adhesive Lab Stone Joint Purpuse,CASH ALLOWED,Consumable,adhesive - lab stone joint purpuse
+debit,"Lubricants, Oils & Industrial Chemicals",Anabond,CASH ALLOWED,Consumable,anabond|anabond 1pc
+debit,"Lubricants, Oils & Industrial Chemicals",Bond,CASH ALLOWED,Consumable,bond
+debit,"Lubricants, Oils & Industrial Chemicals",D40 Fw Chemical,CASH ALLOWED,Consumable,D40 fw chemical
+debit,"Lubricants, Oils & Industrial Chemicals",Def Coolent Cash,CASH ALLOWED,Consumable,def and coolent purchase by cash paid by vaibhav sir
+debit,"Lubricants, Oils & Industrial Chemicals",Def Coolent Dg,CASH ALLOWED,Consumable,Def & coolent for DG
+debit,"Lubricants, Oils & Industrial Chemicals",Def Dg,CASH ALLOWED,Consumable,def for dg
+debit,"Lubricants, Oils & Industrial Chemicals",Diesel,CASH ALLOWED,Consumable,Disel
+debit,"Lubricants, Oils & Industrial Chemicals",Fevicol,CASH ALLOWED,Consumable,fevicol
+debit,"Lubricants, Oils & Industrial Chemicals",Flat Belt Joint Bond,CASH ALLOWED,Consumable,flat belt joint bond
+debit,"Lubricants, Oils & Industrial Chemicals",Gear Oil Hp,CASH ALLOWED,Consumable,gear oil - HP
+debit,"Lubricants, Oils & Industrial Chemicals",Grease,CASH ALLOWED,Consumable,greese
+debit,"Lubricants, Oils & Industrial Chemicals",Grease Lift,CASH ALLOWED,Consumable,grease for lift
+debit,"Lubricants, Oils & Industrial Chemicals",Hydraulic Oil,CASH ALLOWED,Consumable,Hydraulic oil
+debit,"Lubricants, Oils & Industrial Chemicals",Oil Bottle Koppi,CASH ALLOWED,Consumable,oil bottle/koppi
+debit,"Lubricants, Oils & Industrial Chemicals",Silicon,CASH ALLOWED,Consumable,silicon
+debit,"Lubricants, Oils & Industrial Chemicals",Silicon Spoon Productionoon Material Scrap Trial,CASH ALLOWED,Consumable,silicon spoon for  productionoon for material scrap (trial antara)
+debit,"Lubricants, Oils & Industrial Chemicals",Solvent,CASH ALLOWED,Consumable,50g solvent
+debit,"Lubricants, Oils & Industrial Chemicals",T Clean,CASH ALLOWED,Consumable,t-clean 1 ltr
+debit,"Lubricants, Oils & Industrial Chemicals",Tarpin Oil,CASH ALLOWED,Consumable,tarpin oil|tarponil
+debit,"Lubricants, Oils & Industrial Chemicals",Tarpolin Oil,CASH ALLOWED,Consumable,1ltr tarpolin oil
+debit,"Lubricants, Oils & Industrial Chemicals",Thiner,CASH ALLOWED,Consumable,THINER
+debit,"Lubricants, Oils & Industrial Chemicals",Wd40,CASH ALLOWED,Consumable,WD40
+debit,"Lubricants, Oils & Industrial Chemicals",Whisker Orange Oil Mixing,CASH ALLOWED,Consumable,whisker orange oil mixing
+debit,Machine Spare Parts,Air Filter Noise Filter Bross,PO REQUIRED,Spare Parts,air filter /noise filter bross
+debit,Machine Spare Parts,Air Gun Connector,PO REQUIRED,Spare Parts,air gun connector
+debit,Machine Spare Parts,Air Pipe Connector,PO REQUIRED,Spare Parts,air pipe connector
+debit,Machine Spare Parts,Air Pipe Connector Broom Dust Pan,PO REQUIRED,Spare Parts,"air pipe connector 06, 02 broom,02 dust pan"
+debit,Machine Spare Parts,Air Pipe Connector Brooms Mopp Yellow Paint Brush,PO REQUIRED,Spare Parts,"Air pipe connector,brooms, mopp,yellow paint ,brush"
+debit,Machine Spare Parts,Air Pipe Connector Fw Mc,PO REQUIRED,Spare Parts,"air pipe connector,fW mc.2"
+debit,Machine Spare Parts,B32 Belt,PO REQUIRED,Spare Parts,b32 belt
+debit,Machine Spare Parts,Bearing,PO REQUIRED,Spare Parts,bearing
+debit,Machine Spare Parts,Bearing Flange,PO REQUIRED,Spare Parts,"bearing ,flange"
+debit,Machine Spare Parts,Bearing Sff,PO REQUIRED,Spare Parts,6201 bearing-sff
+debit,Machine Spare Parts,Belt B64,PO REQUIRED,Spare Parts,Belt-B64
+debit,Machine Spare Parts,Brass Strip Machine Jaw Alignment,PO REQUIRED,Spare Parts,0.2 mm brass strip for machine jaw alignment|0.5 mm brass strip for machine jaw alignment
+debit,Machine Spare Parts,Bush,PO REQUIRED,Spare Parts,bush
+debit,Machine Spare Parts,Chain,PO REQUIRED,Spare Parts,chain
+debit,Machine Spare Parts,Chakri Plat Lift,PO REQUIRED,Spare Parts,chakri plat for lift
+debit,Machine Spare Parts,Connector,PO REQUIRED,Spare Parts,connector
+debit,Machine Spare Parts,Controller Innovative Vendor,PO REQUIRED,Spare Parts,300 watt controller from innovative vendor
+debit,Machine Spare Parts,Cooling Tunnel Rod Bearing,PO REQUIRED,Spare Parts,cooling tunnel rod - bearing
+debit,Machine Spare Parts,Cotactor Shrink Tunnel,PO REQUIRED,Spare Parts,25 ampere cotactor for shrink tunnel
+debit,Machine Spare Parts,Crompton 5hp Motor Elbow Pipe Bush,PO REQUIRED,Spare Parts,"Crompton 0.5HP motor & elbow ,pipe bush etc"
+debit,Machine Spare Parts,Curtain Strip Screw,PO REQUIRED,Spare Parts,curtain strip screw
+debit,Machine Spare Parts,Dhaga Roller,PO REQUIRED,Spare Parts,Dhaga roller
+debit,Machine Spare Parts,Encoder,PO REQUIRED,Spare Parts,encoder
+debit,Machine Spare Parts,Fan Fan Pankhudi Spare,PO REQUIRED,Spare Parts,new fan purchased + 05 fan pankhudi spare
+debit,Machine Spare Parts,Fan Spare Lab Pin Top,PO REQUIRED,Spare Parts,"fan spare (lab),3 pin top 6"
+debit,Machine Spare Parts,Finder Relay Decline Conveyor,PO REQUIRED,Spare Parts,finder relay - decline conveyor
+debit,Machine Spare Parts,Flat Belt Roller Bearing,PO REQUIRED,Spare Parts,flat belt roller bearing
+debit,Machine Spare Parts,Gas Regulator,PO REQUIRED,Spare Parts,gas regulator
+debit,Machine Spare Parts,Heatinng Rod Water Heating Cpmpresor Cleaning,PO REQUIRED,Spare Parts,heatinng rod -water heating -for cpmpresor cleaning
+debit,Machine Spare Parts,L Connector,PO REQUIRED,Spare Parts,L - connector
+debit,Machine Spare Parts,Lift Guide Shove,PO REQUIRED,Spare Parts,lift guide shove
+debit,Machine Spare Parts,Lift Holding Clamp,PO REQUIRED,Spare Parts,Lift holding clamp
+debit,Machine Spare Parts,Lift Sensor Blade,PO REQUIRED,Spare Parts,lift sensor+blade
+debit,Machine Spare Parts,Limit Switch Lift,PO REQUIRED,Spare Parts,Limit switch for Lift|Limit switch for lift (pramod)
+debit,Machine Spare Parts,Lining Roller,PO REQUIRED,Spare Parts,lining roller
+debit,Machine Spare Parts,Magnetic Sensor Lift,PO REQUIRED,Spare Parts,magnetic sensor for lift (ravi)
+debit,Machine Spare Parts,Mincing Machine Belt,PO REQUIRED,Spare Parts,mincing machine belt
+debit,Machine Spare Parts,Mincing Mc Bearing,PO REQUIRED,Spare Parts,mincing mc bearing
+debit,Machine Spare Parts,Mincing Mc Belt,PO REQUIRED,Spare Parts,mincing mc belt
+debit,Machine Spare Parts,Mincing Mc Motor Bearing,PO REQUIRED,Spare Parts,mincing mc motor bearing
+debit,Machine Spare Parts,Mincing Mc Pully,PO REQUIRED,Spare Parts,mincing mc pully
+debit,Machine Spare Parts,Oil Pump Diesel Infeed,PO REQUIRED,Spare Parts,OIL PUMP (disel infeed )
+debit,Machine Spare Parts,Pista Garnishing Motor Controller 180w,PO REQUIRED,Spare Parts,pista garnishing motor -controller(180w)
+debit,Machine Spare Parts,Puff Panel Screw,PO REQUIRED,Spare Parts,puff panel screw
+debit,Machine Spare Parts,Pump,PO REQUIRED,Spare Parts,40 watt pump
+debit,Machine Spare Parts,Regulator,PO REQUIRED,Spare Parts,regulator
+debit,Machine Spare Parts,Roller,PO REQUIRED,Spare Parts,roller
+debit,Machine Spare Parts,Roller Lining,PO REQUIRED,Spare Parts,roller lining
+debit,Machine Spare Parts,Skf Bearing Flat Belt,PO REQUIRED,Spare Parts,6004 skf bearing for flat belt
+debit,Machine Spare Parts,Small Pump Compressor Cleaning,PO REQUIRED,Spare Parts,small pump for compressor cleaning
+debit,Machine Spare Parts,Speed Controller,PO REQUIRED,Spare Parts,180 watt speed controller|300 watt speed controller
+debit,Machine Spare Parts,Ss Rod,PO REQUIRED,Spare Parts,ss rod 250*6
+debit,Machine Spare Parts,Ss Rod Coolin Tunnel Belt Bearing Drill Machine Rod Hardware,PO REQUIRED,Spare Parts,ss rod for coolin tunnel belt+bearing+drill machine rod 4 and other hardware
+debit,Machine Spare Parts,Ss Rod Thick Cooling Tunnel,PO REQUIRED,Spare Parts,New ss rod(6mm thick) purchase for cooling tunnel
+debit,Machine Spare Parts,Starter Switch,PO REQUIRED,Spare Parts,16 ampere starter switch
+debit,Machine Spare Parts,Teflon Sheet,PO REQUIRED,Spare Parts,teflon sheet
+debit,Machine Spare Parts,Teflon Sheet Belt,PO REQUIRED,Spare Parts,teflon sheet belt
+debit,Machine Spare Parts,Teflon Sheet Belt Shilai Flat Belt,PO REQUIRED,Spare Parts,teflon sheet belt shilai with flat belt
+debit,Machine Spare Parts,Teflon Tape Mc,PO REQUIRED,Spare Parts,teflon tape mc 03
+debit,Machine Spare Parts,Triac,PO REQUIRED,Spare Parts,triac
+debit,Machine Spare Parts,U Belt Connection Plate,PO REQUIRED,Spare Parts,u belt connection plate
+debit,Medical & First Aid,Bandage,CASH ALLOWED,Consumable,bandage|bandege
+debit,Medical & First Aid,Burn Cream Medical,CASH ALLOWED,Consumable,burn cream medical
+debit,Medical & First Aid,Emergency Treatment Hasija Hospital,CASH ALLOWED,Consumable,Emergency treatment for pramod (hasija hospital)
+debit,Medical & First Aid,Fist Aid Box Medical,CASH ALLOWED,Consumable,fist aid box medical
+debit,Medical & First Aid,Medical Fist Aid Box,CASH ALLOWED,Consumable,medical (fist aid box)
+debit,Medical & First Aid,Medical Tablet,CASH ALLOWED,Consumable,medical -tablet
+debit,Medical & First Aid,Medical Tablet Primary Treatment Cream Iodine Strip,CASH ALLOWED,Consumable,"medical tablet+primary treatment cream,iodine,strip etc"
+debit,Medical & First Aid,Medicine,CASH ALLOWED,Consumable,medicine|ravinder medicine
+debit,Medical & First Aid,Treatment,CASH ALLOWED,Consumable,RAvinder treatment
+debit,Medical & First Aid,Worker Injury Fw Mc Doctor Checkup,CASH ALLOWED,Consumable,worker injuri (nancy FW mc-03) doctor checkup
+debit,Medical & First Aid,Workers Injury,CASH ALLOWED,Consumable,workers injury
+debit,Paints & Painting Material,Blue Paint,CASH ALLOWED,Consumable,1 ltr blue paint
+debit,Paints & Painting Material,Brush,CASH ALLOWED,Consumable,brush
+debit,Paints & Painting Material,Clour Tube,CASH ALLOWED,Consumable,clour tube 100 gm
+debit,Paints & Painting Material,Distemper,CASH ALLOWED,Consumable,10 Ltr distemper|distemper
+debit,Paints & Painting Material,Gloss White,CASH ALLOWED,Consumable,gloss white
+debit,Paints & Painting Material,Paint Brush,CASH ALLOWED,Consumable,paint brush
+debit,Paints & Painting Material,Pop,CASH ALLOWED,Consumable,pop
+debit,Paints & Painting Material,Putty,CASH ALLOWED,Consumable,putti|putty 25 kg
+debit,Paints & Painting Material,Red Oxide Primer,CASH ALLOWED,Consumable,red oxide/primer
+debit,Paints & Painting Material,Red Paint,CASH ALLOWED,Consumable,red paint
+debit,Paints & Painting Material,Smoke Gray,CASH ALLOWED,Consumable,smoke gray
+debit,Paints & Painting Material,Smoke Grey Paint,CASH ALLOWED,Consumable,smoke grey paint
+debit,Paints & Painting Material,White Paint Spray,CASH ALLOWED,Consumable,white paint spray
+debit,Paints & Painting Material,Yellow Oxide,CASH ALLOWED,Consumable,yellow oxide
+debit,Paints & Painting Material,Yellow Paint,CASH ALLOWED,Consumable,yellow paint
+debit,Plants & Horticulture,Plant Gamle,CASH ALLOWED,Consumable,plant & gamle|plant gamle 10 nos
+debit,Plants & Horticulture,Plant Paudhe,CASH ALLOWED,Consumable,plant /paudhe
+debit,Plants & Horticulture,Small Plant Gamle,CASH ALLOWED,Consumable,small plant with gamle
+debit,Plumbing & Pipe Fittings,Clamp,CASH ALLOWED,Consumable,clamp
+debit,Plumbing & Pipe Fittings,Cpc Wall,CASH ALLOWED,Consumable,"1"" cpc wall"
+debit,Plumbing & Pipe Fittings,Elbow,CASH ALLOWED,Consumable,"1"" Elbow|1'elbow|2'ELBOW|elbow"
+debit,Plumbing & Pipe Fittings,End Cap,CASH ALLOWED,Consumable,"6"" end cap"
+debit,Plumbing & Pipe Fittings,Garden Pipe,CASH ALLOWED,Consumable,"1""garden pipe -1 bundle"
+debit,Plumbing & Pipe Fittings,Handshower Staff Washroom,CASH ALLOWED,Consumable,handshower ( staff washroom)
+debit,Plumbing & Pipe Fittings,Hardware Canteen Smoke Paint Cutter Redoxide Paint Tape Disclamp Mseal Silica,CASH ALLOWED,Consumable,"hardware for canteen- smoke paint,cutter,redoxide paint,tape,disclamp,1kg mseal,silica etc"
+debit,Plumbing & Pipe Fittings,Hose Pipe Clamp,CASH ALLOWED,Consumable,"hose pipe ,clamp"
+debit,Plumbing & Pipe Fittings,Lock N Toti,CASH ALLOWED,Consumable,lock n toti
+debit,Plumbing & Pipe Fittings,Metro Scre,CASH ALLOWED,Consumable,metro scre
+debit,Plumbing & Pipe Fittings,Metro Screw,CASH ALLOWED,Consumable,"1"" metro screw"
+debit,Plumbing & Pipe Fittings,Pipe,CASH ALLOWED,Consumable,"1""pipe|pipe"
+debit,Plumbing & Pipe Fittings,Pipe Elbow,CASH ALLOWED,Consumable,pipe elbow
+debit,Plumbing & Pipe Fittings,Pipe Water Automation Waste Tank Connection,CASH ALLOWED,Consumable,2'pipe( water automation -waste tank connection)
+debit,Plumbing & Pipe Fittings,Safety Tank Emptied,CASH ALLOWED,Consumable,safety tank emptied
+debit,Plumbing & Pipe Fittings,Safety Tank Outer Sewage Water Discart,CASH ALLOWED,Consumable,safety tank & outer sewage water discart
+debit,Plumbing & Pipe Fittings,Sur Rop,CASH ALLOWED,Consumable,sur rop
+debit,Plumbing & Pipe Fittings,T,CASH ALLOWED,Consumable,1'' T
+debit,Plumbing & Pipe Fittings,Tank Nipple,CASH ALLOWED,Consumable,tank nipple
+debit,Plumbing & Pipe Fittings,Tap,CASH ALLOWED,Consumable,tap
+debit,Plumbing & Pipe Fittings,Tee,CASH ALLOWED,Consumable,tee
+debit,Plumbing & Pipe Fittings,Union,CASH ALLOWED,Consumable,uniion
+debit,Plumbing & Pipe Fittings,Valve,CASH ALLOWED,Consumable,1'' valve|valve
+debit,Plumbing & Pipe Fittings,Waste Pipe,CASH ALLOWED,Consumable,waste pipe
+debit,"Religious, Celebration & Events",Diwali Lighting,CASH ALLOWED,Consumable,Diwali lighting
+debit,"Religious, Celebration & Events",Diwali Lighting Cabel,CASH ALLOWED,Consumable,Diwali lighting + cabel
+debit,"Religious, Celebration & Events",Staff Birthday,CASH ALLOWED,Consumable,staaf birthday
+debit,"Religious, Celebration & Events",Staff Birthday Cake,CASH ALLOWED,Consumable,staff birtday cake|staff birthday - cake
+debit,"Religious, Celebration & Events",Team Engagement,CASH ALLOWED,Consumable,Team Engagement
+debit,"Religious, Celebration & Events",Vishvakarma Pooja Celebration Fruits Prasad Bundi Prasad Pooja Related Materail Paditji,CASH ALLOWED,Consumable,"Vishvakarma pooja - celebration ,fruits prasad ,bundi prasad ,pooja related materail,paditji etc"
+debit,"Religious, Celebration & Events",Wooden Temple Maintanance Office,CASH ALLOWED,Consumable,wooden temple (maintanance + office)
+debit,Repairs & Maintenance Services,Checkweigher Vendor Visit Charge,CASH ALLOWED,Consumable,checkweigher vendor visit charge
+debit,Repairs & Maintenance Services,Climbing Belt Stiching Machine,CASH ALLOWED,Consumable,climbing belt stiching on machine
+debit,Repairs & Maintenance Services,Electric Work Linemen,CASH ALLOWED,Consumable,electric work -linemen
+debit,Repairs & Maintenance Services,Exhaust Fan Motor Binding,CASH ALLOWED,Consumable,exaust fan motor binding
+debit,Repairs & Maintenance Services,Fw Machine Spare Repair Leath Machine,CASH ALLOWED,Consumable,fw machine spare repair-leath machine
+debit,Repairs & Maintenance Services,Ink Jet Printer Drive Repair Unicorn Conveyor Belt Shrink Line,CASH ALLOWED,Consumable,ink jet printer drive  repair- unicorn (conveyor belt 2 -shrink line)
+debit,Repairs & Maintenance Services,Laptop Damage Repair,CASH ALLOWED,Consumable,antara laptop damage repair
+debit,Repairs & Maintenance Services,Lift Repair Outside Technician Lift No,CASH ALLOWED,Consumable,lift repair by outside technician(lift no.02)
+debit,Repairs & Maintenance Services,Om Machine Drive Repair Cost Unicorn Local Vendor,CASH ALLOWED,Consumable,om machine drive repair cost by unicorn local vendor-ravi
+debit,Repairs & Maintenance Services,Pista Garnishing Motor Repair Rewinding,CASH ALLOWED,Consumable,pista garnishing motor repair-rewinding
+debit,Repairs & Maintenance Services,Pista Garnishing Speed Controller Repair,CASH ALLOWED,Consumable,pista garnishing speed controller repair
+debit,Repairs & Maintenance Services,Pista Motor Binding,CASH ALLOWED,Consumable,pista motor binding
+debit,Repairs & Maintenance Services,Shrink Tunnel Burn Contractor Replace,CASH ALLOWED,Consumable,shrink tunnel burn contractor -replace -new purchase
+debit,Repairs & Maintenance Services,Ss Rod Threading Leath Macine Cooling Tunnel Replaced Rod,CASH ALLOWED,Consumable,ss rod  threading on leath macine for cooling tunnel .replaced 02 rod
+debit,Repairs & Maintenance Services,U Belt Motor Binding Charge,CASH ALLOWED,Consumable,U belt - motor binding charge
+debit,Safety & PPE,Goggle Welding Work,CASH ALLOWED,Consumable,goggle for welding work
+debit,Safety & PPE,Hair Net,CASH ALLOWED,Consumable,Hair net
+debit,Safety & PPE,Hand Gloves At Heating Tunnel,CASH ALLOWED,Consumable,hand gloves at heating tunnel
+debit,Safety & PPE,Hood Apron Emergency Call Lindstorm Porter Chareg,CASH ALLOWED,Consumable,Hood apron emergency call from lindstorm porter chareg
+debit,Safety & PPE,Maintenance Hardware Safety Belt Helmet,CASH ALLOWED,Consumable,"Maintainence hardware (safety belt,helmet etc.)"
+debit,Safety & PPE,Nylock Nuts 8m 10m 12m Heating Gloves,CASH ALLOWED,Consumable,nylack nuts: 8m-10m_12m +heating gloves-2
+debit,Safety & PPE,Safety Jacket,CASH ALLOWED,Consumable,safety jaket
+debit,Staff Welfare - Food & Beverage,Above Workers People Dinner,CASH ALLOWED,Consumable,above 07 workers + ravi -8 people dinner
+debit,Staff Welfare - Food & Beverage,Bisleri Mini Bottle Visitors,CASH ALLOWED,Consumable,bisleri mini bottle for visitors
+debit,Staff Welfare - Food & Beverage,Chai Person,CASH ALLOWED,Consumable,chai person
+debit,Staff Welfare - Food & Beverage,Chai Powder,CASH ALLOWED,Consumable,chai powder
+debit,Staff Welfare - Food & Beverage,Clear Water Bottle Blinkit Pwc Audit Person,CASH ALLOWED,Consumable,clear water bottle (blinkit ) for PWC audit - 3 person
+debit,Staff Welfare - Food & Beverage,Day Workers Lunch,CASH ALLOWED,Consumable,"Day Ravi ,pramod and other 2 workers , lunch"
+debit,Staff Welfare - Food & Beverage,Dinner Operator,CASH ALLOWED,Consumable,Dinner for operator
+debit,Staff Welfare - Food & Beverage,Dinner Shift B Tea,CASH ALLOWED,Consumable,Dinner shift B + Tea
+debit,Staff Welfare - Food & Beverage,Disposal Chai Cup,CASH ALLOWED,Consumable,disposal chai cup
+debit,Staff Welfare - Food & Beverage,Late Working Workers Operator Refreshment Snacks Coldrinks,CASH ALLOWED,Consumable,"late working workers & operator refreshment snacks, and coldrinks"
+debit,Staff Welfare - Food & Beverage,Lunch,CASH ALLOWED,Consumable,Lunch for Sudhir ji
+debit,Staff Welfare - Food & Beverage,Lunch Operators,CASH ALLOWED,Consumable,Lunch for operators
+debit,Staff Welfare - Food & Beverage,Lunch Sunday Maintenance Work,CASH ALLOWED,Consumable,lunch for pramod (sunday maintainence work)
+debit,Staff Welfare - Food & Beverage,Night Lunch Operator,CASH ALLOWED,Consumable,night lunch for operator
+debit,Staff Welfare - Food & Beverage,Om Machine Drive Market Search Food N Water,CASH ALLOWED,Consumable,OM machine drive market search -ravi -food n  water
+debit,Staff Welfare - Food & Beverage,Operator Main Lunch,CASH ALLOWED,Consumable,03 oprator + main.01 lunch
+debit,Staff Welfare - Food & Beverage,Packaged Drinking Water,CASH ALLOWED,Consumable,packaged drinking water
+debit,Staff Welfare - Food & Beverage,Packed Drinking Water Bottes Investor Audit,CASH ALLOWED,Consumable,packed drinking water bottes for investor audit
+debit,Staff Welfare - Food & Beverage,Plc Ing Lunch Zomato,CASH ALLOWED,Consumable,PLC ing Arun Lunch (Zomato)
+debit,Staff Welfare - Food & Beverage,Police Men Tea Snacks,CASH ALLOWED,Consumable,police men tea and snacks
+debit,Staff Welfare - Food & Beverage,Pv Day Break Fast Staff,CASH ALLOWED,Consumable,pv day  break fast for 11 staff
+debit,Staff Welfare - Food & Beverage,Rapido Lunch,CASH ALLOWED,Consumable,rapido +lunch
+debit,Staff Welfare - Food & Beverage,Refreshment Labour Staff Operator Late Packing,CASH ALLOWED,Consumable,Refreshment for 50 labour + 8 staff operator (late packing)
+debit,Staff Welfare - Food & Beverage,Refreshment Worker,CASH ALLOWED,Consumable,refreshment for worker
+debit,Staff Welfare - Food & Beverage,Ro Water,CASH ALLOWED,Consumable,ro water 500 ltr|ro water 500ltr|ro water purchase
+debit,Staff Welfare - Food & Beverage,Ro Water D,CASH ALLOWED,Consumable,RO water - D Purchase
+debit,Staff Welfare - Food & Beverage,Ro Water D Shift,CASH ALLOWED,Consumable,ro water purchase D-SHIFT
+debit,Staff Welfare - Food & Beverage,Ro Water Night Shift,CASH ALLOWED,Consumable,Ro water - nIght shift
+debit,Staff Welfare - Food & Beverage,Srp Mc Vendor Lunch,CASH ALLOWED,Consumable,"srp mc.vendor, lunch"
+debit,Staff Welfare - Food & Beverage,Srp Operator Main Person Lunch,CASH ALLOWED,Consumable,4 srp + 04 oprator +main. person lunch
+debit,Staff Welfare - Food & Beverage,Staff Refreshment Break Fast,CASH ALLOWED,Consumable,staff refreshment(break fast)
+debit,Staff Welfare - Food & Beverage,Sugar,CASH ALLOWED,Consumable,sugar|sugar (surender ji)
+debit,Staff Welfare - Food & Beverage,Sugar Disposal Tea Cup,CASH ALLOWED,Consumable,sugar (surender ji) -disposal tea cup
+debit,Staff Welfare - Food & Beverage,Sugar Tea Powder,CASH ALLOWED,Consumable,sugar-tea powder
+debit,Staff Welfare - Food & Beverage,Sugar Tea Powder Disposal Cup,CASH ALLOWED,Consumable,sugar -Tea powder- disposal cup
+debit,Staff Welfare - Food & Beverage,Tea,CASH ALLOWED,Consumable,tea
+debit,Staff Welfare - Food & Beverage,Tea A,CASH ALLOWED,Consumable,Tea - A|tea -A
+debit,Staff Welfare - Food & Beverage,Tea A B,CASH ALLOWED,Consumable,Tea - A+B|Tea -A+B|Tea- A+B|Tea-A+ B|tea A+B
+debit,Staff Welfare - Food & Beverage,Tea April May,CASH ALLOWED,Consumable,Tea (april -may)
+debit,Staff Welfare - Food & Beverage,Tea B,CASH ALLOWED,Consumable,Tea - B|Tea -B|Tea- B
+debit,Staff Welfare - Food & Beverage,Tea Channa,CASH ALLOWED,Consumable,tea channa
+debit,Staff Welfare - Food & Beverage,Tea Cup Disposal Crafted,CASH ALLOWED,Consumable,tea cup (disposal-crafted)
+debit,Staff Welfare - Food & Beverage,Workers Tea,CASH ALLOWED,Consumable,Workers Tea
+debit,Stationery & Printing,A4 Paper,CASH ALLOWED,Consumable,A4 paper
+debit,Stationery & Printing,A4 Paper Rim,CASH ALLOWED,Consumable,A4 PAPER rim
+debit,Stationery & Printing,A4 Size Paper,CASH ALLOWED,Consumable,a4 size paper
+debit,Stationery & Printing,Marker,CASH ALLOWED,Consumable,marker
+debit,Stationery & Printing,Marker Ink,CASH ALLOWED,Consumable,marker & ink
+debit,Stationery & Printing,Marker Lighter Spread Belt Joint,CASH ALLOWED,Consumable,marker + 1 lighter for spread belt joint
+debit,Stationery & Printing,Marker Pen,CASH ALLOWED,Consumable,marker & pen
+debit,Stationery & Printing,Marking Roll Tape,CASH ALLOWED,Consumable,marking roll tape
+debit,Stationery & Printing,Marking Tape,CASH ALLOWED,Consumable,1 inch marking tape
+debit,Stationery & Printing,Paper Rim,CASH ALLOWED,Consumable,PAPER RIM
+debit,Stationery & Printing,Pen,CASH ALLOWED,Consumable,Pen
+debit,Stationery & Printing,Pen White Board Marker Duster,CASH ALLOWED,Consumable,pen- white board -marker- duster
+debit,Stationery & Printing,Permanent Marker,CASH ALLOWED,Consumable,permenant marker
+debit,Stationery & Printing,Permanent Marker Ink,CASH ALLOWED,Consumable,permenant marker ink
+debit,Stationery & Printing,Permanent Markers,CASH ALLOWED,Consumable,Permanent markers
+debit,Stationery & Printing,Register,CASH ALLOWED,Consumable,register
+debit,Stationery & Printing,Stationery,CASH ALLOWED,Consumable,stationary|stationery
+debit,Stationery & Printing,Stationery Item,CASH ALLOWED,Consumable,stationery item
+debit,Stationery & Printing,Stationery Item Two Paper Rim Marker,CASH ALLOWED,Consumable,"stationery item- two paper rim ,07 marker pcs"
+debit,Stationery & Printing,Tape,CASH ALLOWED,Consumable,tape
+debit,Stationery & Printing,Whit Tape Cutter N Tape,CASH ALLOWED,Consumable,whit tape cutter n tape(02)
+debit,Tools & Instruments,Big Size Knife,PO IF ASSET,Spare Parts,Big size knife
+debit,Tools & Instruments,Buff Wheel,PO IF ASSET,Spare Parts,buff wheel
+debit,Tools & Instruments,Cobra File,PO IF ASSET,Spare Parts,Cobra file
+debit,Tools & Instruments,Cutting Wheel,PO IF ASSET,Spare Parts,cutting wheel
+debit,Tools & Instruments,Cutting Wheel Blade,PO IF ASSET,Spare Parts,cutting wheel/blade
+debit,Tools & Instruments,Driller,PO IF ASSET,Spare Parts,driller
+debit,Tools & Instruments,Fatta Blade,PO IF ASSET,Spare Parts,Fatta blade
+debit,Tools & Instruments,Glue Gun,PO IF ASSET,Spare Parts,glue gun
+debit,Tools & Instruments,Glue Gun Assorted,PO IF ASSET,Spare Parts,Glue gun for assorted - 100wt|Glue gun for assorted -250 wt
+debit,Tools & Instruments,Glue Gun Extension Board,PO IF ASSET,Spare Parts,glue gun & extension board
+debit,Tools & Instruments,Glue Gun Extension Board Re Orderd,PO IF ASSET,Spare Parts,glue gun & extension board ( re-orderd )
+debit,Tools & Instruments,Goti Set Maintenance,PO IF ASSET,Spare Parts,goti set for maintainence
+debit,Tools & Instruments,Hammer,PO IF ASSET,Spare Parts,hammer
+debit,Tools & Instruments,Hot Glue Gun,PO IF ASSET,Spare Parts,hot glue gun
+debit,Tools & Instruments,Knife,PO IF ASSET,Spare Parts,KIFE
+debit,Tools & Instruments,L Key Set,PO IF ASSET,Spare Parts,L&Key set
+debit,Tools & Instruments,Measuring Tape,PO IF ASSET,Spare Parts,measuring tape
+debit,Tools & Instruments,Multimeter Cable Rod,PO IF ASSET,Spare Parts,multimeter cable +rod
+debit,Tools & Instruments,Needle File Fw,PO IF ASSET,Spare Parts,5 needle file for FW- Ravinder
+debit,Tools & Instruments,Patta Blade,PO IF ASSET,Spare Parts,patta blade
+debit,Tools & Instruments,Pipe Wrenche,PO IF ASSET,Spare Parts,pipe wrenche
+debit,Tools & Instruments,Scissor,PO IF ASSET,Spare Parts,scissor
+debit,Tools & Instruments,Scissor Shim Cutting,PO IF ASSET,Spare Parts,scissor for shim cutting
+debit,Tools & Instruments,Ser,PO IF ASSET,Spare Parts,1.5 inch ser..
+debit,Tools & Instruments,Solder,PO IF ASSET,Spare Parts,solder
+debit,Tools & Instruments,Ss Welding Rod,PO IF ASSET,Spare Parts,ss welding rod
+debit,Tools & Instruments,Thapi,PO IF ASSET,Spare Parts,Thapi
+debit,Tools & Instruments,Twisted Blade,PO IF ASSET,Spare Parts,twisted blade
+debit,Tools & Instruments,Vernier Caliper Battery,PO IF ASSET,Spare Parts,vernier caliper battery
+debit,Tools & Instruments,Welding Holder,PO IF ASSET,Spare Parts,welding holder
+debit,Tools & Instruments,Welding Rod,PO IF ASSET,Spare Parts,welding rod
+debit,Tools & Instruments,Wire Brush,PO IF ASSET,Spare Parts,wire brush
+debit,Tools & Instruments,Wood Blade,PO IF ASSET,Spare Parts,wood blade
+debit,"Transport, Freight & Courier",Ajax Contactor Portal,CASH ALLOWED,Consumable,ajax 32ampere contactor - portal
+debit,"Transport, Freight & Courier",Auto Rent,CASH ALLOWED,Consumable,auto rent
+debit,"Transport, Freight & Courier",Belt Sample Porter,CASH ALLOWED,Consumable,belt sample by porter
+debit,"Transport, Freight & Courier",Bike Petrol,CASH ALLOWED,Consumable,bike patrol|bike petrol|bike petrol- ravi|ravi bike patrol
+debit,"Transport, Freight & Courier",Cartage,CASH ALLOWED,Consumable,cartage
+debit,"Transport, Freight & Courier",Conveyor Belt Porter,CASH ALLOWED,Consumable,conveyor belt porter
+debit,"Transport, Freight & Courier",Conveyor Belt Porter Rapido,CASH ALLOWED,Consumable,conveyor belt porter /rapido
+debit,"Transport, Freight & Courier",Def Auto Rent,CASH ALLOWED,Consumable,def auto rent
+debit,"Transport, Freight & Courier",Dg Urea Def E Rickshaw Rent,CASH ALLOWED,Consumable,"DG urea/Def , e-rikshaw rent"
+debit,"Transport, Freight & Courier",Diesel Auto Rent,CASH ALLOWED,Consumable,Disel auto rent
+debit,"Transport, Freight & Courier",Distemper Porter,CASH ALLOWED,Consumable,distemper porter  payment
+debit,"Transport, Freight & Courier",Domino Ribbon Porter,CASH ALLOWED,Consumable,Domino Ribbon porter payment|domino ribbon -porter payment
+debit,"Transport, Freight & Courier",E Rickshaw,CASH ALLOWED,Consumable,e-riksha
+debit,"Transport, Freight & Courier",E Rickshaw Rent,CASH ALLOWED,Consumable,E riksha rent|e-riksha rent
+debit,"Transport, Freight & Courier",Exhaust Fan Auto Rent,CASH ALLOWED,Consumable,exaust fan + auto rent
+debit,"Transport, Freight & Courier",Exhaust Fan Motor Repair Porter Motor Production Area,CASH ALLOWED,Consumable,exaust fan motor repair porter (03 motor -production area)
+debit,"Transport, Freight & Courier",Fan Motor Send Repair Porter,CASH ALLOWED,Consumable,fan motor send to repair porter
+debit,"Transport, Freight & Courier",Fan Repair Porter Kundli,CASH ALLOWED,Consumable,fan repair porter(narela to kundli)
+debit,"Transport, Freight & Courier",Glue Pad Pesto Porter,CASH ALLOWED,Consumable,glue pad for pesto - porter payment
+debit,"Transport, Freight & Courier",Gururamdas Eng Jaw Return Porter,CASH ALLOWED,Consumable,gururamdas eng.parmeet jaw return porter payment
+debit,"Transport, Freight & Courier",Lab Chemical Porter,CASH ALLOWED,Consumable,lab chemical porter
+debit,"Transport, Freight & Courier",Labour Day Truck Unload A Load Labour Charge,CASH ALLOWED,Consumable,"Labour -day , 1 FT truck unload & a load,labour charge"
+debit,"Transport, Freight & Courier",Mangla Sales Belt Porter Rent,CASH ALLOWED,Consumable,mangla sales belt porter rent
+debit,"Transport, Freight & Courier",Mangla Sales Flat Belt Poreter,CASH ALLOWED,Consumable,mangla sales flat belt poreter payment
+debit,"Transport, Freight & Courier",Mono Pack Machine Movement Gate Dock Forclip Mc,CASH ALLOWED,Consumable,mono pack machine movement gate to dock - 02 forclip mc
+debit,"Transport, Freight & Courier",Mono Pack Machine Unloading Truck Inside Gate,CASH ALLOWED,Consumable,mono pack machine unloading truck to inside the gate
+debit,"Transport, Freight & Courier",Namokar Enterprises Encoder Porter,CASH ALLOWED,Consumable,Namokar enterprises - encoder porter
+debit,"Transport, Freight & Courier",Needle File Fw Mc Tool Bike Petrol,CASH ALLOWED,Consumable,needle file for FW Mc tool(rahul+bike patrol)
+debit,"Transport, Freight & Courier",Office Table Vehicle Rent,CASH ALLOWED,Consumable,office table  vehicle rent
+debit,"Transport, Freight & Courier",Oks Belt Spray Mangla Sales Porter,CASH ALLOWED,Consumable,OKS belt spray purchase mangla sales + porter
+debit,"Transport, Freight & Courier",Om Machine Drive Market Search Rapido Lajpat Nagar,CASH ALLOWED,Consumable,OM machine drive market search -ravi -rapido(lajpat nagar)
+debit,"Transport, Freight & Courier",Om Machine Jaw Send Return Gururam Engi Portal,CASH ALLOWED,Consumable,OM MAchine jaw send +return to gururam.Engi.portal
+debit,"Transport, Freight & Courier",Petrol Bike,CASH ALLOWED,Consumable,patrol - bike
+debit,"Transport, Freight & Courier",Plastic Tray Porter Payemt,CASH ALLOWED,Consumable,plastic tray porter payemt
+debit,"Transport, Freight & Courier",Portal,CASH ALLOWED,Consumable,portal
+debit,"Transport, Freight & Courier",Rapido,CASH ALLOWED,Consumable,rapido
+debit,"Transport, Freight & Courier",Ribbon Pic Rapido Parcel Domino Manesar Gurugram,CASH ALLOWED,Consumable,Ribbon pic by rapido parcle from domino manesar-gurugram
+debit,"Transport, Freight & Courier",Rickshaw Rent,CASH ALLOWED,Consumable,rikshaw rent
+debit,"Transport, Freight & Courier",Rickshaw Rent Item,CASH ALLOWED,Consumable,riksha rent  other item
+debit,"Transport, Freight & Courier",Rodi Cement Dust Movement Gate Canteen Cement Work Canteen Backyard Labour Charge Labour,CASH ALLOWED,Consumable,rodi-cement-dust movemet from gate to canteen and cement work canteen +backyard labour charge(pramod +4 labour)
+debit,"Transport, Freight & Courier",Scrap Moved Vehicle Labour,CASH ALLOWED,Consumable,scrap  moved  vehicle & labour
+debit,"Transport, Freight & Courier",Soap Dispenser Ss Porter Party Ss Dispensor,CASH ALLOWED,Consumable,soap dispenser SS 304 ( porter payment) (party SS dispensor)
+debit,"Transport, Freight & Courier",Suction Cup Courier Dtdc,CASH ALLOWED,Consumable,suction cup coruier DTDC
+debit,"Transport, Freight & Courier",Suction Cup Courier Picup Rent Bike,CASH ALLOWED,Consumable,suction cup coruier picup rent (bike)
+debit,"Transport, Freight & Courier",Temperature Gun Porter Rapido Rent,CASH ALLOWED,Consumable,temperature gun porter/rapido rent(mahesh)
+debit,"Transport, Freight & Courier",Traveller Rent Kundli Office Ho,CASH ALLOWED,Consumable,Traveller rent (kundli office to HO)
+debit,"Transport, Freight & Courier",Triac Bike Petrol,CASH ALLOWED,Consumable,triac -purchase bike patrol
+debit,"Transport, Freight & Courier",Two Printer Cartage Graphics Stationery,CASH ALLOWED,Consumable,Two new printer cartage purchased - graphics stationery
+debit,"Transport, Freight & Courier",Two Standee Fan Auto Rent,CASH ALLOWED,Consumable,Two standee fan + auto rent
+debit,"Transport, Freight & Courier",Vehicle Rent Chair Rack Movement,CASH ALLOWED,Consumable,vehicle rent for chair and rack movement
+debit,"Transport, Freight & Courier",Water Tank Lift Hydra Machine Top Roof Plant,CASH ALLOWED,Consumable,200 Ltr water tank lift by hydra machine on top roof of plant
+debit,"Transport, Freight & Courier",Weighing Balance Purchesed Rickshaw Rent,CASH ALLOWED,Consumable,weighing balance purchesed riksha rent
+debit,"Transport, Freight & Courier",Whehicle Rent,CASH ALLOWED,Consumable,whehicle rent

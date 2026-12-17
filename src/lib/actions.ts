@@ -1,0 +1,335 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import {
+  creditSchema, debitSchema, overrideSchema, approveSchema,
+} from '@/lib/validation/schemas';
+
+export type ActionResult =
+  | { ok: true; id?: string; message?: string }
+  | { ok: false; error: string; field?: string; poBlocked?: boolean; conflict?: boolean };
+
+/** Postgres raises our business rules as exceptions; surface them verbatim. */
+function toError(e: unknown): ActionResult {
+  const msg = e instanceof Error ? e.message : String(e);
+  const poBlocked = msg.includes('Raise a Purchase Order');
+  return { ok: false, error: msg, poBlocked };
+}
+
+async function me() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not signed in.');
+  const { data: profile } = await supabase
+    .from('profiles').select('*').eq('id', user.id).single();
+  if (!profile || profile.status !== 'active') {
+    throw new Error('Your account is not active.');
+  }
+  return { supabase, user, profile };
+}
+
+/**
+ * Step 1 of FR-3: create the DRAFT only.
+ * The invoice cannot exist before the transaction it points at, so the entry is
+ * never submitted here — the client attaches the image, then calls submitTransaction.
+ */
+export async function createDraft(
+  side: 'credit' | 'debit',
+  raw: Record<string, unknown>,
+  /**
+   * The device may supply the row's UUID. An entry made offline is written with
+   * the id it was given on the phone, so replaying the queue twice cannot book
+   * the same expense twice (section 10).
+   */
+  clientId?: string,
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    const parsed = side === 'credit'
+      ? creditSchema.safeParse(raw)
+      : debitSchema.safeParse(raw);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return { ok: false, error: first.message, field: String(first.path[0]) };
+    }
+    const v = parsed.data;
+
+    const { data, error } = await supabase
+      .from('transactions')
+      .insert({
+        ...(clientId ? { id: clientId } : {}),
+        ...v,
+        ledger_side: side,
+        status: 'draft',
+        created_by: profile.id,
+        category_id: '00000000-0000-0000-0000-000000000000', // replaced by trg_sync_category
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      // A replayed offline entry: the row is already there, which is the point
+      // of the device-side id. Idempotent, not an error.
+      if (clientId && (error.code === '23505' || error.message.includes('duplicate key'))) {
+        return { ok: true, id: clientId, message: 'Already recorded.' };
+      }
+      throw new Error(error.message);
+    }
+    return { ok: true, id: data.id };
+  } catch (e) { return toError(e); }
+}
+
+/**
+ * Step 4 of FR-3. The database refuses this if no invoice is attached,
+ * and the PO gate fires here too.
+ */
+export async function submitTransaction(
+  transactionId: string,
+  override?: { reason: string },
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+
+    const patch: Record<string, unknown> = { status: 'submitted' };
+
+    if (override) {
+      const parsed = overrideSchema.safeParse({
+        transaction_id: transactionId, reason: override.reason,
+      });
+      if (!parsed.success) {
+        return { ok: false, error: parsed.error.issues[0].message, field: 'reason' };
+      }
+      if (profile.role !== 'plant_head' && profile.role !== 'admin') {
+        return {
+          ok: false,
+          error: 'Only a Plant Head or Admin can override the Purchase Order rule. Please escalate.',
+        };
+      }
+      patch.po_override = true;
+      patch.po_override_reason = parsed.data.reason;
+      patch.po_override_by = profile.id;
+      patch.po_override_at = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from('transactions').update(patch).eq('id', transactionId);
+    if (error) throw new Error(error.message);
+
+    revalidatePath('/credit'); revalidatePath('/debit'); revalidatePath('/dashboard');
+    return { ok: true, message: 'Submitted for approval.' };
+  } catch (e) { return toError(e); }
+}
+
+/** FR-6: a real approval step. The database refuses approver = creator. */
+export async function decideTransaction(raw: Record<string, unknown>): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'plant_head' && profile.role !== 'admin') {
+      return { ok: false, error: 'Only a Plant Head or Admin can approve entries.' };
+    }
+    const parsed = approveSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0].message };
+    }
+    const { transaction_id, decision, rejection_reason } = parsed.data;
+
+    const { error } = await supabase.from('transactions').update({
+      status: decision,
+      approved_by: profile.id,
+      approved_at: new Date().toISOString(),
+      rejection_reason: decision === 'rejected' ? rejection_reason : null,
+    }).eq('id', transaction_id);
+
+    if (error) {
+      if (error.message.includes('approver_not_creator')) {
+        return { ok: false, error: 'You cannot approve an entry you created yourself. Escalate to an Admin.' };
+      }
+      throw new Error(error.message);
+    }
+
+    revalidatePath('/approvals'); revalidatePath('/dashboard');
+    return { ok: true, message: `Entry ${decision}.` };
+  } catch (e) { return toError(e); }
+}
+
+/** Record the invoice row after the image is in Storage. */
+export async function attachInvoice(input: {
+  transaction_id: string; storage_path: string; image_hash: string;
+  captured_at?: string; gps_lat?: number; gps_lng?: number;
+}): Promise<ActionResult> {
+  try {
+    const { supabase } = await me();
+    const { data, error } = await supabase
+      .from('invoices').insert({ ...input, ocr_status: 'pending' })
+      .select('id').single();
+
+    if (error) {
+      if (error.message.includes('image_hash')) {
+        return {
+          ok: false,
+          conflict: true,
+          error: 'This exact image is already attached to another entry. Capture the actual invoice for this expense.',
+        };
+      }
+      if (error.message.includes('invoice_number')) {
+        return {
+          ok: false,
+          conflict: true,
+          error: 'This invoice number has already been recorded for this vendor. It may already have been paid.',
+        };
+      }
+      throw new Error(error.message);
+    }
+    return { ok: true, id: data.id };
+  } catch (e) { return toError(e); }
+}
+
+/** Admin approves a pending registration and assigns plants. */
+export async function approveRegistration(
+  userId: string, role: string, plantIds: string[],
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'admin') {
+      return { ok: false, error: 'Only an Admin can approve registrations.' };
+    }
+    const { error } = await supabase.from('profiles').update({
+      status: 'active', role, approved_by: profile.id,
+      approved_at: new Date().toISOString(),
+    }).eq('id', userId);
+    if (error) throw new Error(error.message);
+
+    if (plantIds.length) {
+      await supabase.from('user_plants').upsert(
+        plantIds.map((plant_id) => ({ user_id: userId, plant_id })),
+      );
+    }
+    revalidatePath('/admin/users');
+    return { ok: true, message: 'Access granted.' };
+  } catch (e) { return toError(e); }
+}
+
+export async function rejectRegistration(userId: string): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'admin') {
+      return { ok: false, error: 'Only an Admin can reject registrations.' };
+    }
+    const { error } = await supabase.from('profiles')
+      .update({ status: 'rejected', approved_by: profile.id, approved_at: new Date().toISOString() })
+      .eq('id', userId);
+    if (error) throw new Error(error.message);
+    revalidatePath('/admin/users');
+    return { ok: true, message: 'Registration rejected.' };
+  } catch (e) { return toError(e); }
+}
+
+/** Admin categorises an item sitting in the awaiting queue. */
+export async function categoriseItem(
+  itemId: string, categoryId: string,
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'admin') {
+      return { ok: false, error: 'Only an Admin can categorise items.' };
+    }
+    const { error } = await supabase.from('items')
+      .update({ category_id: categoryId, approved_by: profile.id })
+      .eq('id', itemId);
+    if (error) throw new Error(error.message);
+    revalidatePath('/admin/items');
+    return { ok: true, message: 'Item categorised and now usable.' };
+  } catch (e) { return toError(e); }
+}
+
+
+/**
+ * Rule 6 says an approved transaction cannot be edited. The way to correct one
+ * is a reversal: an equal and opposite entry, linked both ways, which leaves the
+ * original and the correction both visible in the ledger.
+ */
+export async function reverseTransaction(
+  transactionId: string, reason: string,
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'plant_head' && profile.role !== 'admin') {
+      return { ok: false, error: 'Only a Plant Head or an Admin can post a reversal.' };
+    }
+    if (reason.trim().length < 20) {
+      return { ok: false, error: 'Say why the entry is being reversed (at least 20 characters).', field: 'reason' };
+    }
+
+    const { data: original, error: readErr } = await supabase
+      .from('transactions').select('*').eq('id', transactionId).single();
+    if (readErr || !original) return { ok: false, error: 'Entry not found.' };
+    if (original.status !== 'approved') {
+      return { ok: false, error: 'Only an approved entry needs a reversal — edit the draft instead.' };
+    }
+    if (original.reversed_by_txn_id) {
+      return { ok: false, error: 'This entry has already been reversed.' };
+    }
+
+    const { data: reversal, error } = await supabase.from('transactions').insert({
+      plant_id: original.plant_id,
+      ledger_side: original.ledger_side === 'credit' ? 'debit' : 'credit',
+      txn_date: new Date().toISOString().slice(0, 10),
+      item_id: original.item_id,
+      category_id: original.category_id,
+      amount: original.amount,
+      purchase_for: original.ledger_side === 'credit' ? null : `Reversal: ${reason}`,
+      payment_mode: original.payment_mode,
+      buyer_party: original.buyer_party,
+      status: 'draft',
+      created_by: profile.id,
+      legacy: original.legacy,
+      reverses_txn_id: original.id,
+      notes: `Reverses ${original.id}. ${reason}`,
+    }).select('id').single();
+    if (error) throw new Error(error.message);
+
+    await supabase.from('transactions')
+      .update({ reversed_by_txn_id: reversal.id }).eq('id', original.id);
+
+    revalidatePath('/dashboard'); revalidatePath('/approvals');
+    return {
+      ok: true, id: reversal.id,
+      message: 'Reversal drafted. Attach the proof and submit it for approval like any other entry.',
+    };
+  } catch (e) { return toError(e); }
+}
+
+/** Admin changes a setting — tolerance bands, thresholds, the override cap. */
+export async function updateSetting(key: string, value: unknown): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'admin') {
+      return { ok: false, error: 'Only an Admin can change settings.' };
+    }
+    const { error } = await supabase.from('app_settings')
+      .update({ value, updated_by: profile.id, updated_at: new Date().toISOString() })
+      .eq('key', key);
+    if (error) throw new Error(error.message);
+    revalidatePath('/admin/items');
+    return { ok: true, message: 'Setting saved. It applies immediately — no deploy needed.' };
+  } catch (e) { return toError(e); }
+}
+
+/** Admin changes a category's cash threshold. */
+export async function updateThreshold(
+  categoryId: string, thresholdInr: number,
+): Promise<ActionResult> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'admin') {
+      return { ok: false, error: 'Only an Admin can change thresholds.' };
+    }
+    const { error } = await supabase.from('category_thresholds')
+      .update({ threshold_inr: thresholdInr, updated_by: profile.id, updated_at: new Date().toISOString() })
+      .eq('category_id', categoryId);
+    if (error) throw new Error(error.message);
+    revalidatePath('/admin/items');
+    return { ok: true, message: 'Threshold saved.' };
+  } catch (e) { return toError(e); }
+}

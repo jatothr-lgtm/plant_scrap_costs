@@ -1,0 +1,540 @@
+ledger_side,raw_variant,canonical_item_name,category_name
+credit,carton damaged,Carton Damaged,Carton & Paper Scrap
+credit,Cartons Damaged,Cartons Damaged,Carton & Paper Scrap
+credit,damged carton,Damaged Carton,Carton & Paper Scrap
+credit,raw carton,Raw Carton,Carton & Paper Scrap
+credit,BUCKET,Bucket,"Containers, Buckets & Drums"
+credit,cashew empty bucket,Cashew Empty Bucket,"Containers, Buckets & Drums"
+credit,empty bucket,Empty Bucket,"Containers, Buckets & Drums"
+credit,empty cashew bucket- Khushi,Empty Cashew Bucket,"Containers, Buckets & Drums"
+credit,honey empty drum,Honey Empty Drum,"Containers, Buckets & Drums"
+credit,cashew empty Tin,Cashew Empty Tin,Metal & Tin Scrap
+credit,EMPTY TIN,Empty Tin,Metal & Tin Scrap
+credit,dates  used LD,Dates Used Ld,Plastic & Packaging Scrap
+credit,HDPE BAG,Hdpe Bag,Plastic & Packaging Scrap
+credit,trial & floor scrap material(sold by surenderji),Trial Floor Scrap Material Sold Surenderji,Plastic & Packaging Scrap
+credit,Used LD/ panni,Used Ld Panni,Plastic & Packaging Scrap
+credit,Used LD/ panni - dates,Used Ld Panni Dates,Plastic & Packaging Scrap
+credit,waste wraper,Waste Wrapper,Plastic & Packaging Scrap
+credit,rejected scrap material ( jyoti cow feed),Rejected Scrap Material Cow Feed,Rejected / By-product Material
+credit,neelam pal,Neelam Pal,Uncategorised - Needs Review
+credit,Renu devi,Renu Devi,Uncategorised - Needs Review
+credit,soni devi,Soni Devi,Uncategorised - Needs Review
+debit,back yard old scrap cleaning,Back Yard Old Scrap Cleaning,Civil & Construction Material
+debit,cement,Cement,Civil & Construction Material
+debit,cement 01 bag,Cement,Civil & Construction Material
+debit,dust for construction related work,Dust Construction Related Work,Civil & Construction Material
+debit,gitti,Gitti,Civil & Construction Material
+debit,pvc gitti,Pvc Gitti,Civil & Construction Material
+debit,rodi,Rodi,Civil & Construction Material
+debit,16ampere board,Board,Electrical Components & Fittings
+debit,"Brass socket,clamp,hosepipe brass nipple",Brass Socket Clamp Hosepipe Brass Nipple,Electrical Components & Fittings
+debit,"10"" cable tie",Cable Tie,Electrical Components & Fittings
+debit,"cable tie 4""",Cable Tie,Electrical Components & Fittings
+debit,"cable tie 8""",Cable Tie,Electrical Components & Fittings
+debit,combined   board,Combined Board,Electrical Components & Fittings
+debit,8*6 electric board,Electric Board,Electrical Components & Fittings
+debit,emegency switch,Emegency Switch,Electrical Components & Fittings
+debit,extension board,Extension Board,Electrical Components & Fittings
+debit,10 amp mcb sp,Mcb Sp,Electrical Components & Fittings
+debit,modul box,Modul Box,Electrical Components & Fittings
+debit,not nc switch,Not Nc Switch,Electrical Components & Fittings
+debit,32 ampere 4 pole MCB for production(ravi+pramod),Pole Mcb Production,Electrical Components & Fittings
+debit,poster nail,Poster Nail,Electrical Components & Fittings
+debit,push button,Push Button,Electrical Components & Fittings
+debit,"1""socket",Socket,Electrical Components & Fittings
+debit,2'socket,Socket,Electrical Components & Fittings
+debit,6amp socket,Socket,Electrical Components & Fittings
+debit,socket,Socket,Electrical Components & Fittings
+debit,6 amp.switch,Switch,Electrical Components & Fittings
+debit,6amp switch,Switch,Electrical Components & Fittings
+debit,SWITCH,Switch,Electrical Components & Fittings
+debit,three pin 10 nos,Three Pin,Electrical Components & Fittings
+debit,16 amp top,Top,Electrical Components & Fittings
+debit,6Amp top,Top,Electrical Components & Fittings
+debit,tube light,Tube Light,Electrical Components & Fittings
+debit,"ac cell,board pin,lock",Ac Cell Board Pin Lock,Fans & Cooling / HVAC
+debit,ac remote cell,Ac Remote Cell,Fans & Cooling / HVAC
+debit,ac water outlet pipe,Ac Water Outlet Pipe,Fans & Cooling / HVAC
+debit,aluminium fan blade,Aluminium Fan Blade,Fans & Cooling / HVAC
+debit,cooler,Cooler,Fans & Cooling / HVAC
+debit,exaust jali,Exhaust Jali,Fans & Cooling / HVAC
+debit,Fan,Fan,Fans & Cooling / HVAC
+debit,fan blade,Fan Blade,Fans & Cooling / HVAC
+debit,Fan pankhudi,Fan Pankhudi,Fans & Cooling / HVAC
+debit,fan Pati,Fan Pati,Fans & Cooling / HVAC
+debit,fastner for fan- wall mount,Fastner Fan Wall Mount,Fans & Cooling / HVAC
+debit,fastner for fan- wall mount (cylender stand),Fastner Fan Wall Mount Cylender Stand,Fans & Cooling / HVAC
+debit,"hardware- 250g mseal,inchitape,lock,fatta blade,ceiling fan blade,capacitor etc",Hardware Mseal Inchitape Lock Fatta Blade Ceiling Fan Blade Capacitor,Fans & Cooling / HVAC
+debit,pipe for ac water outlet,Pipe Ac Water Outlet,Fans & Cooling / HVAC
+debit,R404 Gas for cooling tunnel 01,R404 Gas Cooling Tunnel,Fans & Cooling / HVAC
+debit,R404 Gas cylender,R404 Gas Cylender,Fans & Cooling / HVAC
+debit,room heater for gaurd room(1 year garrenty),Room Heater Gaurd Room Year Garrenty,Fans & Cooling / HVAC
+debit,small fan for bar line,Small Fan Bar Line,Fans & Cooling / HVAC
+debit,Standee Fan,Standee Fan,Fans & Cooling / HVAC
+debit,standy fan,Standee Fan,Fans & Cooling / HVAC
+debit,steel jali for big exaust -cover frame,Steel Jali Big Exhaust Cover Frame,Fans & Cooling / HVAC
+debit,wall mount fan,Wall Mount Fan,Fans & Cooling / HVAC
+debit,"4 big 200kg + 2 small 5kg wt scale purchased ,paid  by Vaibhav sir",Big Small Wt Scale,"Furniture, Fixtures & Equipment"
+debit,carton wheels - for ss bulk containe kadhai area,Carton Wheels Ss Bulk Containe Kadhai Area,"Furniture, Fixtures & Equipment"
+debit,entry gate rubber mat 226 sqf,Entry Gate Rubber Mat,"Furniture, Fixtures & Equipment"
+debit,godown lock,Godown Lock,"Furniture, Fixtures & Equipment"
+debit,hanger,Hanger,"Furniture, Fixtures & Equipment"
+debit,hose pipe for kadhai,Hose Pipe Kadhai,"Furniture, Fixtures & Equipment"
+debit,kadhai palta n lighter,Kadhai Palta N Lighter,"Furniture, Fixtures & Equipment"
+debit,mat green colour,Mat Green Colour,"Furniture, Fixtures & Equipment"
+debit,mirror 2*2,Mirror,"Furniture, Fixtures & Equipment"
+debit,Mortar and pestle for lab,Mortar Pestle Lab,"Furniture, Fixtures & Equipment"
+debit,office table,Office Table,"Furniture, Fixtures & Equipment"
+debit,plastic chair,Plastic Chair,"Furniture, Fixtures & Equipment"
+debit,"3 rack,05 chair",Rack Chair,"Furniture, Fixtures & Equipment"
+debit,rack for document storage,Rack Document Storage,"Furniture, Fixtures & Equipment"
+debit,sink for canteen,Sink Canteen,"Furniture, Fixtures & Equipment"
+debit,soap dispenser plastic,Soap Dispenser Plastic,"Furniture, Fixtures & Equipment"
+debit,soap dispenser SS 304,Soap Dispenser Ss,"Furniture, Fixtures & Equipment"
+debit,solding machine,Solding Machine,"Furniture, Fixtures & Equipment"
+debit,ss angel for cash tray,Ss Angel Cash Tray,"Furniture, Fixtures & Equipment"
+debit,ss container wheels & drill machine blade/cutting wheel,Ss Container Wheels Drill Machine Blade Cutting Wheel,"Furniture, Fixtures & Equipment"
+debit,ss dhama,Ss Dhama,"Furniture, Fixtures & Equipment"
+debit,SS scale 12 inch,Ss Scale,"Furniture, Fixtures & Equipment"
+debit,"SS sheet for cash tray and other equipment making(285/kg),3pc red tape,4 regmark,1 pc pipe etc",Ss Sheet Cash Tray Equipment Making Red Tape Regmark Pipe,"Furniture, Fixtures & Equipment"
+debit,SS Tanki /conatiner for fried almond cashew store .(06 nos)-15.3 /kg,Ss Tanki Conatiner Fried Almond Cashew Store,"Furniture, Fixtures & Equipment"
+debit,SS Tanki /conatiner for fried almond cashew store .(10 nos)-280/kg,Ss Tanki Conatiner Fried Almond Cashew Store,"Furniture, Fixtures & Equipment"
+debit,"ss tanki,dhame",Ss Tanki Dhama,"Furniture, Fixtures & Equipment"
+debit,new stamp purchased,Stamp,"Furniture, Fixtures & Equipment"
+debit,stapler-pin-punching mc-scale -maintenanc,Stapler Pin Punching Mc Scale Maintenanc,"Furniture, Fixtures & Equipment"
+debit,steel sink for  lab,Steel Sink Lab,"Furniture, Fixtures & Equipment"
+debit,Tea ketli,Tea Ketli,"Furniture, Fixtures & Equipment"
+debit,Tea tapeli 10 ltr,Tea Tapeli,"Furniture, Fixtures & Equipment"
+debit,thermos 2ltr,Thermos,"Furniture, Fixtures & Equipment"
+debit,Tin jar,Tin Jar,"Furniture, Fixtures & Equipment"
+debit,tray,Tray,"Furniture, Fixtures & Equipment"
+debit,"2000 Ltr Water Tank ,pipes ,elbows ,switches and other hardware",Water Tank Pipes Elbows Switches Hardware,"Furniture, Fixtures & Equipment"
+debit,weighing balance 5kg,Weighing Balance,"Furniture, Fixtures & Equipment"
+debit,weighing balance transformer,Weighing Balance Transformer,"Furniture, Fixtures & Equipment"
+debit,Weighing Scale 200 kg,Weighing Scale,"Furniture, Fixtures & Equipment"
+debit,4lock,4lock,Hardware & Fasteners
+debit,belt stitching thread,Belt Stitching Thread,Hardware & Fasteners
+debit,"bond seal, lighter",Bond Seal Lighter,Hardware & Fasteners
+debit,bond seal & Lock for,Bond Seal Lock,Hardware & Fasteners
+debit,canteen hardwere,Canteen Hardware,Hardware & Fasteners
+debit,8mm fastner bolt,Fastner Bolt,Hardware & Fasteners
+debit,hardware,Hardware,Hardware & Fasteners
+debit,Hardwere inventory,Hardware Inventory,Hardware & Fasteners
+debit,HK & Hardware,Hk Hardware,Hardware & Fasteners
+debit,iron patti/channel for lift (50*12),Iron Patti Channel Lift,Hardware & Fasteners
+debit,jali ms,Jali Ms,Hardware & Fasteners
+debit,jali ss,Jali Ss,Hardware & Fasteners
+debit,keel,Keel,Hardware & Fasteners
+debit,5 MM LNK,Lnk,Hardware & Fasteners
+debit,lock 3,Lock,Hardware & Fasteners
+debit,lock for backyard gate,Lock Backyard Gate,Hardware & Fasteners
+debit,"maintainance room nut-bolt,hinges  etc",Maintenance Room Nut Bolt Hinges,Hardware & Fasteners
+debit,6MM MM LNK,Mm Lnk,Hardware & Fasteners
+debit,nut -bolt,Nut Bolt,Hardware & Fasteners
+debit,nut bolt,Nut Bolt,Hardware & Fasteners
+debit,nut-bolt canteen,Nut Bolt Canteen,Hardware & Fasteners
+debit,6mm nylock nut,Nylock Nut,Hardware & Fasteners
+debit,8mm nylock nut,Nylock Nut,Hardware & Fasteners
+debit,pvs curtain 9*4 ft,Pvs Curtain,Hardware & Fasteners
+debit,35*8 screw,Screw,Hardware & Fasteners
+debit,screw,Screw,Hardware & Fasteners
+debit,12 mm seal,Seal,Hardware & Fasteners
+debit,STRIP curtain roll -mnc engin.,Strip Curtain Roll Mnc Engin,Hardware & Fasteners
+debit,4'wheel,Wheel,Hardware & Fasteners
+debit,wheel,Wheel,Hardware & Fasteners
+debit,amri paper for jaw cleaning,Amri Paper Jaw Cleaning,Housekeeping & Cleaning Consumables
+debit,bamboo broom,Bamboo Broom,Housekeeping & Cleaning Consumables
+debit,bleaching powder,Bleaching Powder,Housekeeping & Cleaning Consumables
+debit,bliching powder,Bleaching Powder,Housekeeping & Cleaning Consumables
+debit,broom lath,Broom Lath,Housekeeping & Cleaning Consumables
+debit,cleaning cloth,Cleaning Cloth,Housekeeping & Cleaning Consumables
+debit,Coffee grinding machine mill bag cloth,Coffee Grinding Machine Mill Bag Cloth,Housekeeping & Cleaning Consumables
+debit,dustfree broom,Dustfree Broom,Housekeeping & Cleaning Consumables
+debit,dustpan,Dustpan,Housekeeping & Cleaning Consumables
+debit,fiber broom,Fiber Broom,Housekeeping & Cleaning Consumables
+debit,full zadu,Full Zadu,Housekeeping & Cleaning Consumables
+debit,garbage bag,Garbage Bag,Housekeeping & Cleaning Consumables
+debit,HK cleaning agentes,Hk Cleaning Agentes,Housekeeping & Cleaning Consumables
+debit,jhadu full,Jhadu Full,Housekeeping & Cleaning Consumables
+debit,long wooden stick for jhadu,Long Wooden Stick Jhadu,Housekeeping & Cleaning Consumables
+debit,mop - 1 bundle,Mop,Housekeeping & Cleaning Consumables
+debit,nepthalin ball,Nepthalin Ball,Housekeeping & Cleaning Consumables
+debit,odonil,Odonil,Housekeeping & Cleaning Consumables
+debit,phynyl,Phenyl,Housekeeping & Cleaning Consumables
+debit,room freshner,Room Freshner,Housekeeping & Cleaning Consumables
+debit,5pkt sacket,Sacket,Housekeeping & Cleaning Consumables
+debit,shik jhadu,Shik Jhadu,Housekeeping & Cleaning Consumables
+debit,sik broom,Sik Broom,Housekeeping & Cleaning Consumables
+debit,sik jhadu,Sik Jhadu,Housekeeping & Cleaning Consumables
+debit,washroom cleaner -chemical (somax),Washroom Cleaner Chemical Somax,Housekeeping & Cleaning Consumables
+debit,wiper,Wiper,Housekeeping & Cleaning Consumables
+debit,CARTEGE FILL,Cartridge Fill,IT & Electronics
+debit,CAT cable from barline main hmi control to forming line hmi (hmi numeric value error resolved),Cat Cable Barline Main Hmi Control Forming Line Hmi Hmi Numeric Value Error Resolved,IT & Electronics
+debit,Laptop charger tarun & sujeet,Laptop Charger,IT & Electronics
+debit,Laptop cord,Laptop Cord,IT & Electronics
+debit,power cord,Power Cord,IT & Electronics
+debit,printer Cartridge fill,Printer Cartridge Fill,IT & Electronics
+debit,printer cartrage - refill,Printer Cartridge Refill,IT & Electronics
+debit,"2K Ltr water tank & washroom water tank installation pipe ,elbow,socket,adhesive etc",2k Ltr Water Tank Washroom Water Tank Installation Pipe Elbow Socket Adhesive,Labour & Contract Services
+debit,16 A COMBINED - for fan installation,A Combined Fan Installation,Labour & Contract Services
+debit,"backyard water tank installation ,pipe,elbow,socket,valve,blade etc",Backyard Water Tank Installation Pipe Elbow Socket Valve Blade,Labour & Contract Services
+debit,500 -500 kg cashew almond roasted on holiday . cash payment  workers,Cashew Almond Roasted Holiday Cash Workers,Labour & Contract Services
+debit,hk labour- 02 outside -labour chage,Hk Labour Outside Labour Chage,Labour & Contract Services
+debit,leath machine : mc 2 former bolt 10 mm dril,Leath Machine Mc Former Bolt Dril,Labour & Contract Services
+debit,"plant paint work , compound wall putti cementation ,07 worker cash payment",Plant Paint Work Compound Wall Putty Cementation Worker Cash,Labour & Contract Services
+debit,06 pc silai,Silai,Labour & Contract Services
+debit,Soap dispenseor installlation material n canteen electric board switches,Soap Dispenseor Installlation Material N Canteen Electric Board Switches,Labour & Contract Services
+debit,SS pipe - for fan installation on bar line,Ss Pipe Fan Installation Bar Line,Labour & Contract Services
+debit,strip curtain roll installation screw,Strip Curtain Roll Installation Screw,Labour & Contract Services
+debit,04 worker labour chok for outside cleaning premises cleaning - before pepsico audit,Worker Labour Chok Outside Cleaning Premises Cleaning Before Pepsico Audit,Labour & Contract Services
+debit,adhesive - lab stone joint purpuse,Adhesive Lab Stone Joint Purpuse,"Lubricants, Oils & Industrial Chemicals"
+debit,anabond,Anabond,"Lubricants, Oils & Industrial Chemicals"
+debit,anabond 1pc,Anabond,"Lubricants, Oils & Industrial Chemicals"
+debit,bond,Bond,"Lubricants, Oils & Industrial Chemicals"
+debit,D40 fw chemical,D40 Fw Chemical,"Lubricants, Oils & Industrial Chemicals"
+debit,def and coolent purchase by cash paid by vaibhav sir,Def Coolent Cash,"Lubricants, Oils & Industrial Chemicals"
+debit,Def & coolent for DG,Def Coolent Dg,"Lubricants, Oils & Industrial Chemicals"
+debit,def for dg,Def Dg,"Lubricants, Oils & Industrial Chemicals"
+debit,Disel,Diesel,"Lubricants, Oils & Industrial Chemicals"
+debit,fevicol,Fevicol,"Lubricants, Oils & Industrial Chemicals"
+debit,flat belt joint bond,Flat Belt Joint Bond,"Lubricants, Oils & Industrial Chemicals"
+debit,gear oil - HP,Gear Oil Hp,"Lubricants, Oils & Industrial Chemicals"
+debit,greese,Grease,"Lubricants, Oils & Industrial Chemicals"
+debit,grease for lift,Grease Lift,"Lubricants, Oils & Industrial Chemicals"
+debit,Hydraulic oil,Hydraulic Oil,"Lubricants, Oils & Industrial Chemicals"
+debit,oil bottle/koppi,Oil Bottle Koppi,"Lubricants, Oils & Industrial Chemicals"
+debit,silicon,Silicon,"Lubricants, Oils & Industrial Chemicals"
+debit,silicon spoon for  productionoon for material scrap (trial antara),Silicon Spoon Productionoon Material Scrap Trial,"Lubricants, Oils & Industrial Chemicals"
+debit,50g solvent,Solvent,"Lubricants, Oils & Industrial Chemicals"
+debit,t-clean 1 ltr,T Clean,"Lubricants, Oils & Industrial Chemicals"
+debit,tarpin oil,Tarpin Oil,"Lubricants, Oils & Industrial Chemicals"
+debit,tarponil,Tarpin Oil,"Lubricants, Oils & Industrial Chemicals"
+debit,1ltr tarpolin oil,Tarpolin Oil,"Lubricants, Oils & Industrial Chemicals"
+debit,THINER,Thiner,"Lubricants, Oils & Industrial Chemicals"
+debit,WD40,Wd40,"Lubricants, Oils & Industrial Chemicals"
+debit,whisker orange oil mixing,Whisker Orange Oil Mixing,"Lubricants, Oils & Industrial Chemicals"
+debit,air filter /noise filter bross,Air Filter Noise Filter Bross,Machine Spare Parts
+debit,air gun connector,Air Gun Connector,Machine Spare Parts
+debit,air pipe connector,Air Pipe Connector,Machine Spare Parts
+debit,"air pipe connector 06, 02 broom,02 dust pan",Air Pipe Connector Broom Dust Pan,Machine Spare Parts
+debit,"Air pipe connector,brooms, mopp,yellow paint ,brush",Air Pipe Connector Brooms Mopp Yellow Paint Brush,Machine Spare Parts
+debit,"air pipe connector,fW mc.2",Air Pipe Connector Fw Mc,Machine Spare Parts
+debit,b32 belt,B32 Belt,Machine Spare Parts
+debit,bearing,Bearing,Machine Spare Parts
+debit,"bearing ,flange",Bearing Flange,Machine Spare Parts
+debit,6201 bearing-sff,Bearing Sff,Machine Spare Parts
+debit,Belt-B64,Belt B64,Machine Spare Parts
+debit,0.2 mm brass strip for machine jaw alignment,Brass Strip Machine Jaw Alignment,Machine Spare Parts
+debit,0.5 mm brass strip for machine jaw alignment,Brass Strip Machine Jaw Alignment,Machine Spare Parts
+debit,bush,Bush,Machine Spare Parts
+debit,chain,Chain,Machine Spare Parts
+debit,chakri plat for lift,Chakri Plat Lift,Machine Spare Parts
+debit,connector,Connector,Machine Spare Parts
+debit,300 watt controller from innovative vendor,Controller Innovative Vendor,Machine Spare Parts
+debit,cooling tunnel rod - bearing,Cooling Tunnel Rod Bearing,Machine Spare Parts
+debit,25 ampere cotactor for shrink tunnel,Cotactor Shrink Tunnel,Machine Spare Parts
+debit,"Crompton 0.5HP motor & elbow ,pipe bush etc",Crompton 5hp Motor Elbow Pipe Bush,Machine Spare Parts
+debit,curtain strip screw,Curtain Strip Screw,Machine Spare Parts
+debit,Dhaga roller,Dhaga Roller,Machine Spare Parts
+debit,encoder,Encoder,Machine Spare Parts
+debit,new fan purchased + 05 fan pankhudi spare,Fan Fan Pankhudi Spare,Machine Spare Parts
+debit,"fan spare (lab),3 pin top 6",Fan Spare Lab Pin Top,Machine Spare Parts
+debit,finder relay - decline conveyor,Finder Relay Decline Conveyor,Machine Spare Parts
+debit,flat belt roller bearing,Flat Belt Roller Bearing,Machine Spare Parts
+debit,gas regulator,Gas Regulator,Machine Spare Parts
+debit,heatinng rod -water heating -for cpmpresor cleaning,Heatinng Rod Water Heating Cpmpresor Cleaning,Machine Spare Parts
+debit,L - connector,L Connector,Machine Spare Parts
+debit,lift guide shove,Lift Guide Shove,Machine Spare Parts
+debit,Lift holding clamp,Lift Holding Clamp,Machine Spare Parts
+debit,lift sensor+blade,Lift Sensor Blade,Machine Spare Parts
+debit,Limit switch for Lift,Limit Switch Lift,Machine Spare Parts
+debit,Limit switch for lift (pramod),Limit Switch Lift,Machine Spare Parts
+debit,lining roller,Lining Roller,Machine Spare Parts
+debit,magnetic sensor for lift (ravi),Magnetic Sensor Lift,Machine Spare Parts
+debit,mincing machine belt,Mincing Machine Belt,Machine Spare Parts
+debit,mincing mc bearing,Mincing Mc Bearing,Machine Spare Parts
+debit,mincing mc belt,Mincing Mc Belt,Machine Spare Parts
+debit,mincing mc motor bearing,Mincing Mc Motor Bearing,Machine Spare Parts
+debit,mincing mc pully,Mincing Mc Pully,Machine Spare Parts
+debit,OIL PUMP (disel infeed ),Oil Pump Diesel Infeed,Machine Spare Parts
+debit,pista garnishing motor -controller(180w),Pista Garnishing Motor Controller 180w,Machine Spare Parts
+debit,puff panel screw,Puff Panel Screw,Machine Spare Parts
+debit,40 watt pump,Pump,Machine Spare Parts
+debit,regulator,Regulator,Machine Spare Parts
+debit,roller,Roller,Machine Spare Parts
+debit,roller lining,Roller Lining,Machine Spare Parts
+debit,6004 skf bearing for flat belt,Skf Bearing Flat Belt,Machine Spare Parts
+debit,small pump for compressor cleaning,Small Pump Compressor Cleaning,Machine Spare Parts
+debit,180 watt speed controller,Speed Controller,Machine Spare Parts
+debit,300 watt speed controller,Speed Controller,Machine Spare Parts
+debit,ss rod 250*6,Ss Rod,Machine Spare Parts
+debit,ss rod for coolin tunnel belt+bearing+drill machine rod 4 and other hardware,Ss Rod Coolin Tunnel Belt Bearing Drill Machine Rod Hardware,Machine Spare Parts
+debit,New ss rod(6mm thick) purchase for cooling tunnel,Ss Rod Thick Cooling Tunnel,Machine Spare Parts
+debit,16 ampere starter switch,Starter Switch,Machine Spare Parts
+debit,teflon sheet,Teflon Sheet,Machine Spare Parts
+debit,teflon sheet belt,Teflon Sheet Belt,Machine Spare Parts
+debit,teflon sheet belt shilai with flat belt,Teflon Sheet Belt Shilai Flat Belt,Machine Spare Parts
+debit,teflon tape mc 03,Teflon Tape Mc,Machine Spare Parts
+debit,triac,Triac,Machine Spare Parts
+debit,u belt connection plate,U Belt Connection Plate,Machine Spare Parts
+debit,bandage,Bandage,Medical & First Aid
+debit,bandege,Bandage,Medical & First Aid
+debit,burn cream medical,Burn Cream Medical,Medical & First Aid
+debit,Emergency treatment for pramod (hasija hospital),Emergency Treatment Hasija Hospital,Medical & First Aid
+debit,fist aid box medical,Fist Aid Box Medical,Medical & First Aid
+debit,medical (fist aid box),Medical Fist Aid Box,Medical & First Aid
+debit,medical -tablet,Medical Tablet,Medical & First Aid
+debit,"medical tablet+primary treatment cream,iodine,strip etc",Medical Tablet Primary Treatment Cream Iodine Strip,Medical & First Aid
+debit,medicine,Medicine,Medical & First Aid
+debit,ravinder medicine,Medicine,Medical & First Aid
+debit,RAvinder treatment,Treatment,Medical & First Aid
+debit,worker injuri (nancy FW mc-03) doctor checkup,Worker Injury Fw Mc Doctor Checkup,Medical & First Aid
+debit,workers injury,Workers Injury,Medical & First Aid
+debit,1 ltr blue paint,Blue Paint,Paints & Painting Material
+debit,brush,Brush,Paints & Painting Material
+debit,clour tube 100 gm,Clour Tube,Paints & Painting Material
+debit,10 Ltr distemper,Distemper,Paints & Painting Material
+debit,distemper,Distemper,Paints & Painting Material
+debit,gloss white,Gloss White,Paints & Painting Material
+debit,paint brush,Paint Brush,Paints & Painting Material
+debit,pop,Pop,Paints & Painting Material
+debit,putti,Putty,Paints & Painting Material
+debit,putty 25 kg,Putty,Paints & Painting Material
+debit,red oxide/primer,Red Oxide Primer,Paints & Painting Material
+debit,red paint,Red Paint,Paints & Painting Material
+debit,smoke gray,Smoke Gray,Paints & Painting Material
+debit,smoke grey paint,Smoke Grey Paint,Paints & Painting Material
+debit,white paint spray,White Paint Spray,Paints & Painting Material
+debit,yellow oxide,Yellow Oxide,Paints & Painting Material
+debit,yellow paint,Yellow Paint,Paints & Painting Material
+debit,plant & gamle,Plant Gamle,Plants & Horticulture
+debit,plant gamle 10 nos,Plant Gamle,Plants & Horticulture
+debit,plant /paudhe,Plant Paudhe,Plants & Horticulture
+debit,small plant with gamle,Small Plant Gamle,Plants & Horticulture
+debit,clamp,Clamp,Plumbing & Pipe Fittings
+debit,"1"" cpc wall",Cpc Wall,Plumbing & Pipe Fittings
+debit,"1"" Elbow",Elbow,Plumbing & Pipe Fittings
+debit,1'elbow,Elbow,Plumbing & Pipe Fittings
+debit,2'ELBOW,Elbow,Plumbing & Pipe Fittings
+debit,elbow,Elbow,Plumbing & Pipe Fittings
+debit,"6"" end cap",End Cap,Plumbing & Pipe Fittings
+debit,"1""garden pipe -1 bundle",Garden Pipe,Plumbing & Pipe Fittings
+debit,handshower ( staff washroom),Handshower Staff Washroom,Plumbing & Pipe Fittings
+debit,"hardware for canteen- smoke paint,cutter,redoxide paint,tape,disclamp,1kg mseal,silica etc",Hardware Canteen Smoke Paint Cutter Redoxide Paint Tape Disclamp Mseal Silica,Plumbing & Pipe Fittings
+debit,"hose pipe ,clamp",Hose Pipe Clamp,Plumbing & Pipe Fittings
+debit,lock n toti,Lock N Toti,Plumbing & Pipe Fittings
+debit,metro scre,Metro Scre,Plumbing & Pipe Fittings
+debit,"1"" metro screw",Metro Screw,Plumbing & Pipe Fittings
+debit,"1""pipe",Pipe,Plumbing & Pipe Fittings
+debit,pipe,Pipe,Plumbing & Pipe Fittings
+debit,pipe elbow,Pipe Elbow,Plumbing & Pipe Fittings
+debit,2'pipe( water automation -waste tank connection),Pipe Water Automation Waste Tank Connection,Plumbing & Pipe Fittings
+debit,safety tank emptied,Safety Tank Emptied,Plumbing & Pipe Fittings
+debit,safety tank & outer sewage water discart,Safety Tank Outer Sewage Water Discart,Plumbing & Pipe Fittings
+debit,sur rop,Sur Rop,Plumbing & Pipe Fittings
+debit,1'' T,T,Plumbing & Pipe Fittings
+debit,tank nipple,Tank Nipple,Plumbing & Pipe Fittings
+debit,tap,Tap,Plumbing & Pipe Fittings
+debit,tee,Tee,Plumbing & Pipe Fittings
+debit,uniion,Union,Plumbing & Pipe Fittings
+debit,1'' valve,Valve,Plumbing & Pipe Fittings
+debit,valve,Valve,Plumbing & Pipe Fittings
+debit,waste pipe,Waste Pipe,Plumbing & Pipe Fittings
+debit,Diwali lighting,Diwali Lighting,"Religious, Celebration & Events"
+debit,Diwali lighting + cabel,Diwali Lighting Cabel,"Religious, Celebration & Events"
+debit,staaf birthday,Staff Birthday,"Religious, Celebration & Events"
+debit,staff birtday cake,Staff Birthday Cake,"Religious, Celebration & Events"
+debit,staff birthday - cake,Staff Birthday Cake,"Religious, Celebration & Events"
+debit,Team Engagement,Team Engagement,"Religious, Celebration & Events"
+debit,"Vishvakarma pooja - celebration ,fruits prasad ,bundi prasad ,pooja related materail,paditji etc",Vishvakarma Pooja Celebration Fruits Prasad Bundi Prasad Pooja Related Materail Paditji,"Religious, Celebration & Events"
+debit,wooden temple (maintanance + office),Wooden Temple Maintanance Office,"Religious, Celebration & Events"
+debit,checkweigher vendor visit charge,Checkweigher Vendor Visit Charge,Repairs & Maintenance Services
+debit,climbing belt stiching on machine,Climbing Belt Stiching Machine,Repairs & Maintenance Services
+debit,electric work -linemen,Electric Work Linemen,Repairs & Maintenance Services
+debit,exaust fan motor binding,Exhaust Fan Motor Binding,Repairs & Maintenance Services
+debit,fw machine spare repair-leath machine,Fw Machine Spare Repair Leath Machine,Repairs & Maintenance Services
+debit,ink jet printer drive  repair- unicorn (conveyor belt 2 -shrink line),Ink Jet Printer Drive Repair Unicorn Conveyor Belt Shrink Line,Repairs & Maintenance Services
+debit,antara laptop damage repair,Laptop Damage Repair,Repairs & Maintenance Services
+debit,lift repair by outside technician(lift no.02),Lift Repair Outside Technician Lift No,Repairs & Maintenance Services
+debit,om machine drive repair cost by unicorn local vendor-ravi,Om Machine Drive Repair Cost Unicorn Local Vendor,Repairs & Maintenance Services
+debit,pista garnishing motor repair-rewinding,Pista Garnishing Motor Repair Rewinding,Repairs & Maintenance Services
+debit,pista garnishing speed controller repair,Pista Garnishing Speed Controller Repair,Repairs & Maintenance Services
+debit,pista motor binding,Pista Motor Binding,Repairs & Maintenance Services
+debit,shrink tunnel burn contractor -replace -new purchase,Shrink Tunnel Burn Contractor Replace,Repairs & Maintenance Services
+debit,ss rod  threading on leath macine for cooling tunnel .replaced 02 rod,Ss Rod Threading Leath Macine Cooling Tunnel Replaced Rod,Repairs & Maintenance Services
+debit,U belt - motor binding charge,U Belt Motor Binding Charge,Repairs & Maintenance Services
+debit,goggle for welding work,Goggle Welding Work,Safety & PPE
+debit,Hair net,Hair Net,Safety & PPE
+debit,hand gloves at heating tunnel,Hand Gloves At Heating Tunnel,Safety & PPE
+debit,Hood apron emergency call from lindstorm porter chareg,Hood Apron Emergency Call Lindstorm Porter Chareg,Safety & PPE
+debit,"Maintainence hardware (safety belt,helmet etc.)",Maintenance Hardware Safety Belt Helmet,Safety & PPE
+debit,nylack nuts: 8m-10m_12m +heating gloves-2,Nylock Nuts 8m 10m 12m Heating Gloves,Safety & PPE
+debit,safety jaket,Safety Jacket,Safety & PPE
+debit,above 07 workers + ravi -8 people dinner,Above Workers People Dinner,Staff Welfare - Food & Beverage
+debit,bisleri mini bottle for visitors,Bisleri Mini Bottle Visitors,Staff Welfare - Food & Beverage
+debit,chai person,Chai Person,Staff Welfare - Food & Beverage
+debit,chai powder,Chai Powder,Staff Welfare - Food & Beverage
+debit,clear water bottle (blinkit ) for PWC audit - 3 person,Clear Water Bottle Blinkit Pwc Audit Person,Staff Welfare - Food & Beverage
+debit,"Day Ravi ,pramod and other 2 workers , lunch",Day Workers Lunch,Staff Welfare - Food & Beverage
+debit,Dinner for operator,Dinner Operator,Staff Welfare - Food & Beverage
+debit,Dinner shift B + Tea,Dinner Shift B Tea,Staff Welfare - Food & Beverage
+debit,disposal chai cup,Disposal Chai Cup,Staff Welfare - Food & Beverage
+debit,"late working workers & operator refreshment snacks, and coldrinks",Late Working Workers Operator Refreshment Snacks Coldrinks,Staff Welfare - Food & Beverage
+debit,Lunch for Sudhir ji,Lunch,Staff Welfare - Food & Beverage
+debit,Lunch for operators,Lunch Operators,Staff Welfare - Food & Beverage
+debit,lunch for pramod (sunday maintainence work),Lunch Sunday Maintenance Work,Staff Welfare - Food & Beverage
+debit,night lunch for operator,Night Lunch Operator,Staff Welfare - Food & Beverage
+debit,OM machine drive market search -ravi -food n  water,Om Machine Drive Market Search Food N Water,Staff Welfare - Food & Beverage
+debit,03 oprator + main.01 lunch,Operator Main Lunch,Staff Welfare - Food & Beverage
+debit,packaged drinking water,Packaged Drinking Water,Staff Welfare - Food & Beverage
+debit,packed drinking water bottes for investor audit,Packed Drinking Water Bottes Investor Audit,Staff Welfare - Food & Beverage
+debit,PLC ing Arun Lunch (Zomato),Plc Ing Lunch Zomato,Staff Welfare - Food & Beverage
+debit,police men tea and snacks,Police Men Tea Snacks,Staff Welfare - Food & Beverage
+debit,pv day  break fast for 11 staff,Pv Day Break Fast Staff,Staff Welfare - Food & Beverage
+debit,rapido +lunch,Rapido Lunch,Staff Welfare - Food & Beverage
+debit,Refreshment for 50 labour + 8 staff operator (late packing),Refreshment Labour Staff Operator Late Packing,Staff Welfare - Food & Beverage
+debit,refreshment for worker,Refreshment Worker,Staff Welfare - Food & Beverage
+debit,ro water 500 ltr,Ro Water,Staff Welfare - Food & Beverage
+debit,ro water 500ltr,Ro Water,Staff Welfare - Food & Beverage
+debit,ro water purchase,Ro Water,Staff Welfare - Food & Beverage
+debit,RO water - D Purchase,Ro Water D,Staff Welfare - Food & Beverage
+debit,ro water purchase D-SHIFT,Ro Water D Shift,Staff Welfare - Food & Beverage
+debit,Ro water - nIght shift,Ro Water Night Shift,Staff Welfare - Food & Beverage
+debit,"srp mc.vendor, lunch",Srp Mc Vendor Lunch,Staff Welfare - Food & Beverage
+debit,4 srp + 04 oprator +main. person lunch,Srp Operator Main Person Lunch,Staff Welfare - Food & Beverage
+debit,staff refreshment(break fast),Staff Refreshment Break Fast,Staff Welfare - Food & Beverage
+debit,sugar,Sugar,Staff Welfare - Food & Beverage
+debit,sugar (surender ji),Sugar,Staff Welfare - Food & Beverage
+debit,sugar (surender ji) -disposal tea cup,Sugar Disposal Tea Cup,Staff Welfare - Food & Beverage
+debit,sugar-tea powder,Sugar Tea Powder,Staff Welfare - Food & Beverage
+debit,sugar -Tea powder- disposal cup,Sugar Tea Powder Disposal Cup,Staff Welfare - Food & Beverage
+debit,tea,Tea,Staff Welfare - Food & Beverage
+debit,Tea - A,Tea A,Staff Welfare - Food & Beverage
+debit,tea -A,Tea A,Staff Welfare - Food & Beverage
+debit,Tea - A+B,Tea A B,Staff Welfare - Food & Beverage
+debit,Tea -A+B,Tea A B,Staff Welfare - Food & Beverage
+debit,Tea- A+B,Tea A B,Staff Welfare - Food & Beverage
+debit,Tea-A+ B,Tea A B,Staff Welfare - Food & Beverage
+debit,tea A+B,Tea A B,Staff Welfare - Food & Beverage
+debit,Tea (april -may),Tea April May,Staff Welfare - Food & Beverage
+debit,Tea - B,Tea B,Staff Welfare - Food & Beverage
+debit,Tea -B,Tea B,Staff Welfare - Food & Beverage
+debit,Tea- B,Tea B,Staff Welfare - Food & Beverage
+debit,tea channa,Tea Channa,Staff Welfare - Food & Beverage
+debit,tea cup (disposal-crafted),Tea Cup Disposal Crafted,Staff Welfare - Food & Beverage
+debit,Workers Tea,Workers Tea,Staff Welfare - Food & Beverage
+debit,A4 paper,A4 Paper,Stationery & Printing
+debit,A4 PAPER rim,A4 Paper Rim,Stationery & Printing
+debit,a4 size paper,A4 Size Paper,Stationery & Printing
+debit,marker,Marker,Stationery & Printing
+debit,marker & ink,Marker Ink,Stationery & Printing
+debit,marker + 1 lighter for spread belt joint,Marker Lighter Spread Belt Joint,Stationery & Printing
+debit,marker & pen,Marker Pen,Stationery & Printing
+debit,marking roll tape,Marking Roll Tape,Stationery & Printing
+debit,1 inch marking tape,Marking Tape,Stationery & Printing
+debit,PAPER RIM,Paper Rim,Stationery & Printing
+debit,Pen,Pen,Stationery & Printing
+debit,pen- white board -marker- duster,Pen White Board Marker Duster,Stationery & Printing
+debit,permenant marker,Permanent Marker,Stationery & Printing
+debit,permenant marker ink,Permanent Marker Ink,Stationery & Printing
+debit,Permanent markers,Permanent Markers,Stationery & Printing
+debit,register,Register,Stationery & Printing
+debit,stationary,Stationery,Stationery & Printing
+debit,stationery,Stationery,Stationery & Printing
+debit,stationery item,Stationery Item,Stationery & Printing
+debit,"stationery item- two paper rim ,07 marker pcs",Stationery Item Two Paper Rim Marker,Stationery & Printing
+debit,tape,Tape,Stationery & Printing
+debit,whit tape cutter n tape(02),Whit Tape Cutter N Tape,Stationery & Printing
+debit,Big size knife,Big Size Knife,Tools & Instruments
+debit,buff wheel,Buff Wheel,Tools & Instruments
+debit,Cobra file,Cobra File,Tools & Instruments
+debit,cutting wheel,Cutting Wheel,Tools & Instruments
+debit,cutting wheel/blade,Cutting Wheel Blade,Tools & Instruments
+debit,driller,Driller,Tools & Instruments
+debit,Fatta blade,Fatta Blade,Tools & Instruments
+debit,glue gun,Glue Gun,Tools & Instruments
+debit,Glue gun for assorted - 100wt,Glue Gun Assorted,Tools & Instruments
+debit,Glue gun for assorted -250 wt,Glue Gun Assorted,Tools & Instruments
+debit,glue gun & extension board,Glue Gun Extension Board,Tools & Instruments
+debit,glue gun & extension board ( re-orderd ),Glue Gun Extension Board Re Orderd,Tools & Instruments
+debit,goti set for maintainence,Goti Set Maintenance,Tools & Instruments
+debit,hammer,Hammer,Tools & Instruments
+debit,hot glue gun,Hot Glue Gun,Tools & Instruments
+debit,KIFE,Knife,Tools & Instruments
+debit,L&Key set,L Key Set,Tools & Instruments
+debit,measuring tape,Measuring Tape,Tools & Instruments
+debit,multimeter cable +rod,Multimeter Cable Rod,Tools & Instruments
+debit,5 needle file for FW- Ravinder,Needle File Fw,Tools & Instruments
+debit,patta blade,Patta Blade,Tools & Instruments
+debit,pipe wrenche,Pipe Wrenche,Tools & Instruments
+debit,scissor,Scissor,Tools & Instruments
+debit,scissor for shim cutting,Scissor Shim Cutting,Tools & Instruments
+debit,1.5 inch ser..,Ser,Tools & Instruments
+debit,solder,Solder,Tools & Instruments
+debit,ss welding rod,Ss Welding Rod,Tools & Instruments
+debit,Thapi,Thapi,Tools & Instruments
+debit,twisted blade,Twisted Blade,Tools & Instruments
+debit,vernier caliper battery,Vernier Caliper Battery,Tools & Instruments
+debit,welding holder,Welding Holder,Tools & Instruments
+debit,welding rod,Welding Rod,Tools & Instruments
+debit,wire brush,Wire Brush,Tools & Instruments
+debit,wood blade,Wood Blade,Tools & Instruments
+debit,ajax 32ampere contactor - portal,Ajax Contactor Portal,"Transport, Freight & Courier"
+debit,auto rent,Auto Rent,"Transport, Freight & Courier"
+debit,belt sample by porter,Belt Sample Porter,"Transport, Freight & Courier"
+debit,bike patrol,Bike Petrol,"Transport, Freight & Courier"
+debit,bike petrol,Bike Petrol,"Transport, Freight & Courier"
+debit,bike petrol- ravi,Bike Petrol,"Transport, Freight & Courier"
+debit,ravi bike patrol,Bike Petrol,"Transport, Freight & Courier"
+debit,cartage,Cartage,"Transport, Freight & Courier"
+debit,conveyor belt porter,Conveyor Belt Porter,"Transport, Freight & Courier"
+debit,conveyor belt porter /rapido,Conveyor Belt Porter Rapido,"Transport, Freight & Courier"
+debit,def auto rent,Def Auto Rent,"Transport, Freight & Courier"
+debit,"DG urea/Def , e-rikshaw rent",Dg Urea Def E Rickshaw Rent,"Transport, Freight & Courier"
+debit,Disel auto rent,Diesel Auto Rent,"Transport, Freight & Courier"
+debit,distemper porter  payment,Distemper Porter,"Transport, Freight & Courier"
+debit,Domino Ribbon porter payment,Domino Ribbon Porter,"Transport, Freight & Courier"
+debit,domino ribbon -porter payment,Domino Ribbon Porter,"Transport, Freight & Courier"
+debit,e-riksha,E Rickshaw,"Transport, Freight & Courier"
+debit,E riksha rent,E Rickshaw Rent,"Transport, Freight & Courier"
+debit,e-riksha rent,E Rickshaw Rent,"Transport, Freight & Courier"
+debit,exaust fan + auto rent,Exhaust Fan Auto Rent,"Transport, Freight & Courier"
+debit,exaust fan motor repair porter (03 motor -production area),Exhaust Fan Motor Repair Porter Motor Production Area,"Transport, Freight & Courier"
+debit,fan motor send to repair porter,Fan Motor Send Repair Porter,"Transport, Freight & Courier"
+debit,fan repair porter(narela to kundli),Fan Repair Porter Kundli,"Transport, Freight & Courier"
+debit,glue pad for pesto - porter payment,Glue Pad Pesto Porter,"Transport, Freight & Courier"
+debit,gururamdas eng.parmeet jaw return porter payment,Gururamdas Eng Jaw Return Porter,"Transport, Freight & Courier"
+debit,lab chemical porter,Lab Chemical Porter,"Transport, Freight & Courier"
+debit,"Labour -day , 1 FT truck unload & a load,labour charge",Labour Day Truck Unload A Load Labour Charge,"Transport, Freight & Courier"
+debit,mangla sales belt porter rent,Mangla Sales Belt Porter Rent,"Transport, Freight & Courier"
+debit,mangla sales flat belt poreter payment,Mangla Sales Flat Belt Poreter,"Transport, Freight & Courier"
+debit,mono pack machine movement gate to dock - 02 forclip mc,Mono Pack Machine Movement Gate Dock Forclip Mc,"Transport, Freight & Courier"
+debit,mono pack machine unloading truck to inside the gate,Mono Pack Machine Unloading Truck Inside Gate,"Transport, Freight & Courier"
+debit,Namokar enterprises - encoder porter,Namokar Enterprises Encoder Porter,"Transport, Freight & Courier"
+debit,needle file for FW Mc tool(rahul+bike patrol),Needle File Fw Mc Tool Bike Petrol,"Transport, Freight & Courier"
+debit,office table  vehicle rent,Office Table Vehicle Rent,"Transport, Freight & Courier"
+debit,OKS belt spray purchase mangla sales + porter,Oks Belt Spray Mangla Sales Porter,"Transport, Freight & Courier"
+debit,OM machine drive market search -ravi -rapido(lajpat nagar),Om Machine Drive Market Search Rapido Lajpat Nagar,"Transport, Freight & Courier"
+debit,OM MAchine jaw send +return to gururam.Engi.portal,Om Machine Jaw Send Return Gururam Engi Portal,"Transport, Freight & Courier"
+debit,patrol - bike,Petrol Bike,"Transport, Freight & Courier"
+debit,plastic tray porter payemt,Plastic Tray Porter Payemt,"Transport, Freight & Courier"
+debit,portal,Portal,"Transport, Freight & Courier"
+debit,rapido,Rapido,"Transport, Freight & Courier"
+debit,Ribbon pic by rapido parcle from domino manesar-gurugram,Ribbon Pic Rapido Parcel Domino Manesar Gurugram,"Transport, Freight & Courier"
+debit,rikshaw rent,Rickshaw Rent,"Transport, Freight & Courier"
+debit,riksha rent  other item,Rickshaw Rent Item,"Transport, Freight & Courier"
+debit,rodi-cement-dust movemet from gate to canteen and cement work canteen +backyard labour charge(pramod +4 labour),Rodi Cement Dust Movement Gate Canteen Cement Work Canteen Backyard Labour Charge Labour,"Transport, Freight & Courier"
+debit,scrap  moved  vehicle & labour,Scrap Moved Vehicle Labour,"Transport, Freight & Courier"
+debit,soap dispenser SS 304 ( porter payment) (party SS dispensor),Soap Dispenser Ss Porter Party Ss Dispensor,"Transport, Freight & Courier"
+debit,suction cup coruier DTDC,Suction Cup Courier Dtdc,"Transport, Freight & Courier"
+debit,suction cup coruier picup rent (bike),Suction Cup Courier Picup Rent Bike,"Transport, Freight & Courier"
+debit,temperature gun porter/rapido rent(mahesh),Temperature Gun Porter Rapido Rent,"Transport, Freight & Courier"
+debit,Traveller rent (kundli office to HO),Traveller Rent Kundli Office Ho,"Transport, Freight & Courier"
+debit,triac -purchase bike patrol,Triac Bike Petrol,"Transport, Freight & Courier"
+debit,Two new printer cartage purchased - graphics stationery,Two Printer Cartage Graphics Stationery,"Transport, Freight & Courier"
+debit,Two standee fan + auto rent,Two Standee Fan Auto Rent,"Transport, Freight & Courier"
+debit,vehicle rent for chair and rack movement,Vehicle Rent Chair Rack Movement,"Transport, Freight & Courier"
+debit,200 Ltr water tank lift by hydra machine on top roof of plant,Water Tank Lift Hydra Machine Top Roof Plant,"Transport, Freight & Courier"
+debit,weighing balance purchesed riksha rent,Weighing Balance Purchesed Rickshaw Rent,"Transport, Freight & Courier"
+debit,whehicle rent,Whehicle Rent,"Transport, Freight & Courier"
