@@ -13,7 +13,8 @@ export default async function CreditPage() {
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Scrap Sale" description="Money received for waste material or by-product sold from the plant." />
       <EntryForm side="credit" plants={plants} access={access} items={items}
-                 thresholds={thresholds} canOverride={canOverride} />
+                 thresholds={thresholds} canOverride={canOverride}
+                 canAddItems={canOverride} />
     </div>
   );
 }

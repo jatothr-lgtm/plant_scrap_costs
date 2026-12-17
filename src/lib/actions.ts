@@ -6,6 +6,7 @@ import {
   creditBillSchema, debitBillSchema, overrideSchema, approveSchema,
 } from '@/lib/validation/schemas';
 import { syncLedgerToSheet } from '@/lib/sheets';
+import type { Item } from '@/lib/types';
 
 export type ActionResult =
   | { ok: true; id?: string; message?: string }
@@ -221,6 +222,31 @@ export async function decidePlantAccess(
     revalidatePath('/admin/users');
     return { ok: true, message: approve ? 'Access granted.' : 'Request rejected.' };
   } catch (e) { return toError(e); }
+}
+
+/**
+ * A Plant Head or Admin adds an item missing from the dropdown, into the
+ * category already picked. The database (add_item) checks the role, keeps the
+ * category, and returns the existing item instead of making a duplicate.
+ */
+export async function addItem(
+  categoryId: string, name: string,
+): Promise<{ ok: true; item: Item } | { ok: false; error: string }> {
+  try {
+    const { supabase, profile } = await me();
+    if (profile.role !== 'plant_head' && profile.role !== 'admin') {
+      return { ok: false, error: 'Only a Plant Head or an Admin can add a new item.' };
+    }
+    const { data: id, error } = await supabase.rpc('add_item', { p_category: categoryId, p_name: name });
+    if (error) return { ok: false, error: error.message };
+    const { data: item, error: readErr } = await supabase
+      .from('items').select('*, categories(*)').eq('id', id as string).single();
+    if (readErr || !item) return { ok: false, error: readErr?.message ?? 'Item added, but could not be read back.' };
+    revalidatePath('/credit'); revalidatePath('/debit');
+    return { ok: true, item: item as Item };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** Admin categorises an item sitting in the awaiting queue. */

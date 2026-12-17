@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Lock, Plus, Send, Trash2 } from 'lucide-react';
 import { enqueue, isOnline, newId } from '@/lib/offline';
 import { sendBill } from '@/lib/send-bill';
+import { addItem } from '@/lib/actions';
 import { InvoiceCapture, type PickedInvoice } from '@/components/invoice-capture';
 import { PlantAccessGate } from '@/components/plant-access';
 import { Combobox } from '@/components/combobox';
@@ -46,13 +47,15 @@ interface Line {
 const blankLine = (): Line => ({ id: newId(), categoryId: '', itemId: '', quantity: '', rate: '', amount: '' });
 
 export function EntryForm({
-  side, plants, access, items, canOverride, thresholds,
+  side, plants, access, items: serverItems, canOverride, canAddItems = false, thresholds,
 }: {
   side: LedgerSide;
   plants: Plant[];
   access: PlantAccessMap;
   items: Item[];
   canOverride: boolean;
+  /** Plant Heads and Admins may add a missing item from the Item dropdown. */
+  canAddItems?: boolean;
   thresholds: Record<string, number>;
 }) {
   // Start on a plant the user already holds, if any.
@@ -72,6 +75,16 @@ export function EntryForm({
   const [busy, setBusy] = useState(false);
   /** Once the lines are on the server, they are fixed; only the invoice can change. */
   const [locked, setLocked] = useState(false);
+
+  // Items added from this form show up at once, before the page reloads.
+  const [added, setAdded] = useState<Item[]>([]);
+  const items = useMemo(() => {
+    const known = new Set(serverItems.map((i) => i.id));
+    return [...serverItems, ...added.filter((i) => !known.has(i.id))]
+      .sort((a, b) => a.canonical_name.localeCompare(b.canonical_name));
+  }, [serverItems, added]);
+  /** The line whose "+ Add new item" box is open, and what is typed in it. */
+  const [newItem, setNewItem] = useState<{ lineId: string; name: string; busy?: boolean; error?: string } | null>(null);
 
   const plant = plants.find((p) => p.id === plantId);
   const granted = access[plantId] === 'granted';
@@ -110,6 +123,20 @@ export function EntryForm({
 
   function patchLine(id: string, patch: Partial<Line>) {
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  }
+
+  /** Add the typed item to the line's category, then select it on that line. */
+  async function saveNewItem(line: Line) {
+    if (!newItem || newItem.name.trim().length < 2) {
+      setNewItem((n) => n && { ...n, error: 'Type the item name (at least 2 letters).' });
+      return;
+    }
+    setNewItem({ ...newItem, busy: true, error: undefined });
+    const r = await addItem(line.categoryId, newItem.name);
+    if (!r.ok) { setNewItem({ ...newItem, busy: false, error: r.error }); return; }
+    setAdded((a) => (a.some((i) => i.id === r.item.id) ? a : [...a, r.item]));
+    patchLine(line.id, { itemId: r.item.id });
+    setNewItem(null);
   }
 
   function buildPayload(): Record<string, unknown> {
@@ -273,9 +300,36 @@ export function EntryForm({
                         <Label htmlFor={`item-${l.id}`}>Item name</Label>
                         <Combobox id={`item-${l.id}`} value={l.itemId} disabled={locked || !l.categoryId}
                                   placeholder={l.categoryId ? `Search ${catItems.length} items` : 'Pick a category first'}
-                                  emptyText="No item matches. Ask an Admin to add it."
+                                  emptyText={canAddItems
+                                    ? 'No item matches. Add it below.'
+                                    : 'No item matches. Ask your Plant Head to add it.'}
                                   options={catItems.map((i) => ({ value: i.id, label: i.canonical_name }))}
+                                  onCreate={canAddItems ? (typed) => setNewItem({ lineId: l.id, name: typed }) : undefined}
+                                  createLabel="Add new item"
                                   onChange={(v) => patchLine(l.id, { itemId: v })} />
+                        {newItem?.lineId === l.id && (
+                          <div className="mt-2 space-y-2 rounded-lg border border-brand-200 bg-brand-50/60 p-2.5 dark:border-brand-900 dark:bg-brand-900/20">
+                            <p className="text-xs text-neutral-600 dark:text-neutral-300">
+                              New item in <strong>{categories.find((c) => c.value === l.categoryId)?.label}</strong>
+                            </p>
+                            <div className="flex gap-2">
+                              <Input autoFocus aria-label="New item name" placeholder="Item name"
+                                     value={newItem.name} maxLength={80} disabled={newItem.busy}
+                                     onChange={(e) => setNewItem({ ...newItem, name: e.target.value, error: undefined })}
+                                     onKeyDown={(e) => {
+                                       if (e.key === 'Enter') { e.preventDefault(); void saveNewItem(l); }
+                                       if (e.key === 'Escape') setNewItem(null);
+                                     }} />
+                              <Button type="button" onClick={() => void saveNewItem(l)} disabled={newItem.busy}>
+                                <Plus className="h-4 w-4" /> {newItem.busy ? 'Adding…' : 'Add'}
+                              </Button>
+                              <Button type="button" variant="ghost" onClick={() => setNewItem(null)} disabled={newItem.busy}>
+                                Cancel
+                              </Button>
+                            </div>
+                            {newItem.error && <p className="text-xs text-red-600">{newItem.error}</p>}
+                          </div>
+                        )}
                       </div>
                       <div className={`grid gap-3 sm:col-span-2 ${side === 'credit' ? 'grid-cols-3' : 'grid-cols-2'}`}>
                         <div>
@@ -313,8 +367,10 @@ export function EntryForm({
                 </Button>
               )}
               <Hint className="mt-0">
-                Add every item on the same invoice — they can be from different categories.
-                Missing an item? Ask an Admin to add it.
+                Add every item on the same invoice — they can be from different categories.{' '}
+                {canAddItems
+                  ? 'Missing an item? Pick its category, then use “+ Add new item” in the Item name list.'
+                  : 'Missing an item? Ask your Plant Head to add it.'}
               </Hint>
             </div>
 
