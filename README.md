@@ -18,6 +18,7 @@ frontend cannot bypass them.
 | An override needs a Plant Head, a timestamp and a real reason (≥20 chars, ≥4 distinct words, no token text) | `override_needs_reason` · `enforce_override_authority` |
 | Only a Plant Head or Admin can approve; unverified proof is flagged | `enforce_approver_authority` |
 | OCR total and typed amount must agree (accept / warn / block bands, admin-editable) | `check_invoice_amount` · `app_settings` |
+| One bill can hold many items from different categories; every line shares the bill's plant, side, date and invoice, and OCR checks the bill total | `trg_bill_consistency` · `bill_id` |
 | Status can only move draft → submitted → approved/rejected; a rejection needs a reason | `enforce_immutable_approved` · `rejection_needs_reason` |
 | Nobody overrides their own entry | `override_not_self` |
 | Nobody approves their own entry | `approver_not_creator` |
@@ -27,6 +28,7 @@ frontend cannot bypass them.
 | A plant is seen only after an Admin approves the user's first request for it | `plant_access_requests` · `trg_access_decided` |
 | An item awaiting categorisation cannot be used | `trg_sync_category` |
 | The same invoice image cannot be reused | `unique (image_hash)` |
+| Any file type (photo, HEIC, PDF, Excel…) up to 25 MB is stored as proof, in a private folder per plant; unreadable files go to the approver unverified | `storage.objects` policies |
 | The same invoice number from one vendor cannot be paid twice | `unique (vendor_gstin, invoice_number)` |
 | Each plant sees only its own data | RLS on every table |
 

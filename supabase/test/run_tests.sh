@@ -20,8 +20,13 @@ psql -q -d "$DB" -v ON_ERROR_STOP=1 -f supabase/test/00_shim.sql >/dev/null
 
 for f in supabase/migrations/*.sql; do
   printf '  %s\n' "$(basename "$f")"
-  psql -q -d "$DB" -v ON_ERROR_STOP=1 -f "$f" 2>&1 \
-    | grep -Ev 'NOTICE:  extension|NOTICE:  policy' || true
+  # A migration that fails must fail the run (grep alone would hide it).
+  if ! out=$(psql -q -d "$DB" -v ON_ERROR_STOP=1 -f "$f" 2>&1); then
+    printf '%s\n' "$out"
+    echo "migration failed: $f" >&2
+    exit 1
+  fi
+  printf '%s\n' "$out" | grep -Ev 'NOTICE:  extension|NOTICE:  policy|^$' || true
 done
 
 psql -q -d "$DB" -v ON_ERROR_STOP=1 -P pager=off -f supabase/test/01_rules_test.sql

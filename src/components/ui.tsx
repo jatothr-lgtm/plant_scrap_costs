@@ -59,7 +59,7 @@ export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'gree
     red: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/40 dark:text-red-300 dark:ring-red-900',
     blue: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:ring-blue-900',
   }[tone];
-  return <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset', styles)}>{children}</span>;
+  return <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', styles)}>{children}</span>;
 }
 export function Alert({ tone = 'red', title, children }: { tone?: 'red' | 'amber' | 'green' | 'blue' | 'neutral'; title?: string; children: ReactNode }) {
   const styles = {

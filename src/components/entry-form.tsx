@@ -1,19 +1,28 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Lock, Send } from 'lucide-react';
-import { createDraft, submitTransaction } from '@/lib/actions';
+import { AlertTriangle, Check, Lock, Plus, Send, Trash2 } from 'lucide-react';
 import { enqueue, isOnline, newId } from '@/lib/offline';
-import { InvoiceCapture, type CapturedInvoice } from '@/components/invoice-capture';
+import { sendBill } from '@/lib/send-bill';
+import { InvoiceCapture, type PickedInvoice } from '@/components/invoice-capture';
 import { PlantAccessGate } from '@/components/plant-access';
 import { Combobox } from '@/components/combobox';
-import { Alert, Button, Card, CardBody, Input, Label, Select, Textarea, Badge, FormSection, Hint, Segmented } from '@/components/ui';
+import {
+  Alert, Button, Card, CardBody, Input, Label, Select, Textarea, Badge, FormSection, Hint, Segmented,
+} from '@/components/ui';
 import { INR, type Item, type LedgerSide, type Plant, type PaymentRule, type PlantAccessMap } from '@/lib/types';
 
 const MODES = [
   { value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' },
   { value: 'cheque', label: 'Cheque' }, { value: 'credit', label: 'Credit (unpaid)' },
 ];
+
+const RULE_TONE: Record<PaymentRule, 'green' | 'amber' | 'red' | 'blue'> = {
+  CASH_ALLOWED: 'green', PO_IF_ASSET: 'amber', PO_REQUIRED: 'red', INCOME: 'blue',
+};
+const RULE_LABEL: Record<PaymentRule, string> = {
+  CASH_ALLOWED: 'Cash OK', PO_IF_ASSET: 'PO above limit', PO_REQUIRED: 'PO required', INCOME: 'Income',
+};
 
 /** ₹ in front of a money field, so the unit is never in doubt. */
 function MoneyInput(props: React.ComponentProps<'input'>) {
@@ -25,9 +34,16 @@ function MoneyInput(props: React.ComponentProps<'input'>) {
   );
 }
 
-const RULE_TONE: Record<PaymentRule, 'green' | 'amber' | 'red' | 'blue'> = {
-  CASH_ALLOWED: 'green', PO_IF_ASSET: 'amber', PO_REQUIRED: 'red', INCOME: 'blue',
-};
+interface Line {
+  /** Made on the device, so a retry or an offline replay writes the same row. */
+  id: string;
+  categoryId: string;
+  itemId: string;
+  quantity: string;
+  rate: string;
+  amount: string;
+}
+const blankLine = (): Line => ({ id: newId(), categoryId: '', itemId: '', quantity: '', rate: '', amount: '' });
 
 export function EntryForm({
   side, plants, access, items, canOverride, thresholds,
@@ -42,33 +58,24 @@ export function EntryForm({
   // Start on a plant the user already holds, if any.
   const [plantId, setPlantId] = useState(
     () => plants.find((p) => access[p.id] === 'granted')?.id ?? plants[0]?.id ?? '');
-  const [itemId, setItemId] = useState('');
-  const [amount, setAmount] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [rate, setRate] = useState('');
+  const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [lines, setLines] = useState<Line[]>(() => [blankLine()]);
   const [purchaseFor, setPurchaseFor] = useState('');
   const [buyerParty, setBuyerParty] = useState('');
   const [vendorName, setVendorName] = useState('');
   const [paymentMode, setPaymentMode] = useState('cash');
-  const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-
-  // The row's UUID is made here, on the device, so a retry after a dropped
-  // connection writes the same row instead of a second expense (section 10).
-  const [entryId, setEntryId] = useState(() => newId());
-  const [draftId, setDraftId] = useState<string | null>(null);
-  const [invoice, setInvoice] = useState<CapturedInvoice | null>(null);
+  const [invoice, setInvoice] = useState<PickedInvoice | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
   const [showOverride, setShowOverride] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'red' | 'green' | 'amber'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Once the lines are on the server, they are fixed; only the invoice can change. */
+  const [locked, setLocked] = useState(false);
 
   const plant = plants.find((p) => p.id === plantId);
   const granted = access[plantId] === 'granted';
-  const item = items.find((i) => i.id === itemId);
-  const rule = item?.categories?.payment_rule;
-  const threshold = item ? thresholds[item.category_id] ?? 5000 : 5000;
+  const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   // Categories that have at least one selectable item on this side.
   const categories = useMemo(() => {
@@ -78,86 +85,45 @@ export function EntryForm({
       const c = seen.get(i.category_id) ?? { name: i.categories.name, count: 0 };
       c.count++; seen.set(i.category_id, c);
     }
-    return [...seen].map(([id, c]) => ({ id, ...c }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return [...seen].map(([id, c]) => ({ value: id, label: c.name, hint: `${c.count} item${c.count === 1 ? '' : 's'}` }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [items]);
-  const categoryItems = useMemo(
-    () => items.filter((i) => i.category_id === categoryId), [items, categoryId]);
 
-  // FR-5: decide the gate client-side for immediate feedback.
-  // The database enforces it regardless, so this is guidance, not the control.
-  const amt = Number(amount) || 0;
-  const poBlocked =
-    side === 'debit' &&
-    (rule === 'PO_REQUIRED' || (rule === 'PO_IF_ASSET' && amt >= threshold));
+  const lineAmount = (l: Line) =>
+    side === 'credit' && l.quantity && l.rate ? Number(l.quantity) * Number(l.rate) : Number(l.amount) || 0;
+  const total = lines.reduce((s, l) => s + lineAmount(l), 0);
 
-  const autoAmount = side === 'credit' && quantity && rate
-    ? (Number(quantity) * Number(rate)).toFixed(2) : null;
+  // FR-5: the PO gate per line, for immediate feedback. The database enforces
+  // it regardless, so this is guidance, not the control.
+  const blocked = side === 'debit' ? lines.filter((l) => {
+    const it = itemById.get(l.itemId);
+    const rule = it?.categories?.payment_rule;
+    const threshold = it ? thresholds[it.category_id] ?? 5000 : 5000;
+    return rule === 'PO_REQUIRED' || (rule === 'PO_IF_ASSET' && lineAmount(l) >= threshold);
+  }) : [];
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setMsg(null);
-    setBusy(true);
-    try {
-      let id = draftId;
-      if (!id) {
-        const payload = buildPayload();
-        if (!isOnline()) {
-          // Nothing reaches the server yet: hold the whole entry on the device.
-          setDraftId(entryId);
-          setMsg({ tone: 'amber', text: 'No signal. The entry is saved on this phone — capture the invoice and it will be sent as soon as you are back online.' });
-          return;
-        }
-        const res = await createDraft(side, payload, entryId);
-        if (!res.ok) { setMsg({ tone: 'red', text: res.error }); return; }
-        id = res.id!;
-        setDraftId(id);
-        setMsg({ tone: 'amber', text: 'Entry saved as a draft. Now capture the invoice to submit it.' });
-        return;
-      }
+  const linesReady = lines.every((l) => l.itemId && lineAmount(l) > 0)
+    && (side === 'credit' || purchaseFor.trim().length >= 3);
+  const overrideOk = !blocked.length || (canOverride && showOverride && overrideReason.trim().length >= 20);
+  const canSubmit = !busy && linesReady && !!invoice && overrideOk;
+  const stage = !linesReady ? 0 : !invoice ? 1 : 2;
 
-      if (!invoice) {
-        setMsg({ tone: 'red', text: 'Attach the invoice image before submitting.' });
-        return;
-      }
-
-      // Offline, or the image never made it up: queue the lot and let the
-      // background sync replay it. The entry is not lost and not duplicated.
-      if (!isOnline() || invoice.invoiceId === null) {
-        await enqueue({
-          id: entryId,
-          side,
-          plantCode: plant!.code,
-          payload: buildPayload(),
-          image: invoice.file,
-          imageHash: invoice.hash,
-          imageExt: invoice.ext,
-        });
-        setMsg({ tone: 'amber', text: 'Saved on this phone. It will be sent for approval as soon as there is signal.' });
-        resetForm();
-        return;
-      }
-
-      const res = await submitTransaction(
-        id, showOverride && overrideReason ? { reason: overrideReason } : undefined,
-      );
-      if (!res.ok) {
-        setMsg({ tone: 'red', text: res.error });
-        return;
-      }
-      setMsg({ tone: 'green', text: 'Submitted for approval.' });
-      resetForm();
-    } finally { setBusy(false); }
+  function patchLine(id: string, patch: Partial<Line>) {
+    setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   }
 
   function buildPayload(): Record<string, unknown> {
     const payload: Record<string, unknown> = {
-      plant_id: plantId, txn_date: txnDate, item_id: itemId,
-      amount: autoAmount ?? amount, payment_mode: paymentMode, notes: notes || undefined,
+      plant_id: plantId, txn_date: txnDate, payment_mode: paymentMode, notes: notes || undefined,
+      lines: lines.map((l) => ({
+        id: l.id,
+        item_id: l.itemId,
+        quantity: l.quantity || undefined,
+        rate: side === 'credit' ? l.rate || undefined : undefined,
+        amount: lineAmount(l).toFixed(2),
+      })),
     };
-    if (quantity) payload.quantity = quantity;
     if (side === 'credit') {
-      if (rate) payload.rate = rate;
       if (buyerParty) payload.buyer_party = buyerParty;
     } else {
       payload.purchase_for = purchaseFor;
@@ -167,16 +133,57 @@ export function EntryForm({
   }
 
   function resetForm() {
-    setDraftId(null); setInvoice(null); setItemId(''); setCategoryId(''); setAmount('');
-    setQuantity(''); setRate(''); setPurchaseFor(''); setBuyerParty('');
-    setOverrideReason(''); setShowOverride(false);
-    setEntryId(newId());
+    setLines([blankLine()]); setInvoice(null); setPurchaseFor(''); setBuyerParty(''); setVendorName('');
+    setNotes(''); setOverrideReason(''); setShowOverride(false); setLocked(false);
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!plant || !invoice) {
+      setMsg({ tone: 'red', text: 'Attach the invoice before submitting. It is required for every entry.' });
+      return;
+    }
+    setMsg(null);
+    setBusy(true);
+    try {
+      const bill = {
+        id: lines[0].id, side, plantCode: plant.code, payload: buildPayload(),
+        image: invoice.file, imageHash: invoice.hash, imageExt: invoice.ext,
+      };
+
+      // No signal: hold the whole bill, image included, and send it later.
+      if (!isOnline()) {
+        await enqueue({ ...bill });
+        setMsg({ tone: 'amber', text: 'No signal. Saved on this phone with its invoice — it will be sent for approval as soon as there is signal.' });
+        resetForm();
+        return;
+      }
+
+      const res = await sendBill({
+        ...bill,
+        override: blocked.length && showOverride
+          ? { reason: overrideReason, lineIds: blocked.map((l) => l.id) } : undefined,
+      });
+      if (!res.ok) {
+        if (res.stage !== 'draft') setLocked(true);
+        setMsg({
+          tone: 'red',
+          text: res.stage === 'invoice' ? `${res.error} Choose the correct invoice and submit again.` : res.error,
+        });
+        return;
+      }
+      setMsg({
+        tone: 'green',
+        text: `Submitted for approval: ${lines.length} item${lines.length === 1 ? '' : 's'}, ${INR.format(total)}.`,
+      });
+      resetForm();
+    } finally { setBusy(false); }
   }
 
   const plantPicker = (
     <div>
       <Label htmlFor="plant">Plant</Label>
-      <Select id="plant" value={plantId} onChange={(e) => setPlantId(e.target.value)} disabled={!!draftId}>
+      <Select id="plant" value={plantId} onChange={(e) => setPlantId(e.target.value)} disabled={locked}>
         {plants.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}{access[p.id] === 'granted' ? '' : access[p.id] === 'pending' ? ' (awaiting approval)' : ' (no access)'}
@@ -197,16 +204,11 @@ export function EntryForm({
     );
   }
 
-  const locked = !!draftId;
-  const canSubmit = !busy && !(locked && !invoice)
-    && !(poBlocked && !(canOverride && showOverride && overrideReason.trim().length >= 20));
-
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      {/* Progress: fill in → attach proof → submit */}
+      {/* Progress: items → invoice → submit */}
       <ol className="flex items-center gap-2 text-xs font-medium sm:text-sm">
-        {['Details', 'Invoice', 'Submit'].map((label, i) => {
-          const stage = !locked ? 0 : !invoice ? 1 : 2;
+        {['Items', 'Invoice', 'Submit'].map((label, i) => {
           const done = i < stage, now = i === stage;
           return (
             <li key={label} className="flex flex-1 items-center gap-2">
@@ -237,106 +239,154 @@ export function EntryForm({
           </FormSection>
 
           <FormSection step={2} title={side === 'credit' ? 'What was sold' : 'What was bought'}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="category">Category</Label>
-                <Combobox id="category" value={categoryId} disabled={locked} noun="categories"
-                          placeholder="Search or pick a category"
-                          options={categories.map((c) => ({ value: c.id, label: c.name, hint: `${c.count} item${c.count === 1 ? '' : 's'}` }))}
-                          onChange={(v) => { setCategoryId(v); setItemId(''); }} />
-              </div>
-              <div>
-                <Label htmlFor="item">Item name</Label>
-                <Combobox id="item" value={itemId} onChange={setItemId} disabled={locked || !categoryId}
-                          placeholder={categoryId ? `Search ${categoryItems.length} items` : 'Pick a category first'}
-                          emptyText="No item matches. Ask an Admin to add it."
-                          options={categoryItems.map((i) => ({ value: i.id, label: i.canonical_name }))} />
-              </div>
+            <div className="space-y-3">
+              {lines.map((l, idx) => {
+                const it = itemById.get(l.itemId);
+                const rule = it?.categories?.payment_rule;
+                const catItems = items.filter((i) => i.category_id === l.categoryId);
+                const isBlocked = blocked.some((b) => b.id === l.id);
+                const auto = side === 'credit' && l.quantity && l.rate;
+                return (
+                  <div key={l.id}
+                       className={`rounded-xl border p-3 sm:p-4 ${isBlocked
+                         ? 'border-red-200 bg-red-50/40 dark:border-red-900 dark:bg-red-950/20'
+                         : 'border-neutral-200 bg-neutral-50/50 dark:border-neutral-800 dark:bg-neutral-900/40'}`}>
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Item {idx + 1}</span>
+                      {rule && <Badge tone={RULE_TONE[rule]}>{RULE_LABEL[rule]}</Badge>}
+                      {lines.length > 1 && !locked && (
+                        <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.id !== l.id))}
+                                aria-label={`Remove item ${idx + 1}`}
+                                className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label htmlFor={`cat-${l.id}`}>Category</Label>
+                        <Combobox id={`cat-${l.id}`} value={l.categoryId} disabled={locked} noun="categories"
+                                  placeholder="Search or pick a category" options={categories}
+                                  onChange={(v) => patchLine(l.id, { categoryId: v, itemId: '' })} />
+                      </div>
+                      <div>
+                        <Label htmlFor={`item-${l.id}`}>Item name</Label>
+                        <Combobox id={`item-${l.id}`} value={l.itemId} disabled={locked || !l.categoryId}
+                                  placeholder={l.categoryId ? `Search ${catItems.length} items` : 'Pick a category first'}
+                                  emptyText="No item matches. Ask an Admin to add it."
+                                  options={catItems.map((i) => ({ value: i.id, label: i.canonical_name }))}
+                                  onChange={(v) => patchLine(l.id, { itemId: v })} />
+                      </div>
+                      <div className={`grid gap-3 sm:col-span-2 ${side === 'credit' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                        <div>
+                          <Label htmlFor={`qty-${l.id}`}>{side === 'credit' ? 'Qty (kg)' : 'Quantity'}</Label>
+                          <Input id={`qty-${l.id}`} type="number" inputMode="decimal" step="0.001" placeholder="0"
+                                 className="tabular" value={l.quantity} disabled={locked}
+                                 onChange={(e) => patchLine(l.id, { quantity: e.target.value })} />
+                        </div>
+                        {side === 'credit' && (
+                          <div>
+                            <Label htmlFor={`rate-${l.id}`}>Rate / kg</Label>
+                            <MoneyInput id={`rate-${l.id}`} type="number" step="0.01" placeholder="0.00"
+                                        value={l.rate} disabled={locked}
+                                        onChange={(e) => patchLine(l.id, { rate: e.target.value })} />
+                          </div>
+                        )}
+                        <div>
+                          <Label htmlFor={`amt-${l.id}`}>Amount</Label>
+                          <MoneyInput id={`amt-${l.id}`} type="number" step="0.01" placeholder="0.00"
+                                      value={auto ? lineAmount(l).toFixed(2) : l.amount}
+                                      disabled={locked || !!auto}
+                                      onChange={(e) => patchLine(l.id, { amount: e.target.value })} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {!locked && (
+                <Button type="button" variant="soft" className="w-full sm:w-auto"
+                        disabled={lines.length >= 25}
+                        onClick={() => setLines((ls) => [...ls, { ...blankLine(), categoryId: ls[ls.length - 1]?.categoryId ?? '' }])}>
+                  <Plus className="h-4 w-4" /> Add another item
+                </Button>
+              )}
+              <Hint className="mt-0">
+                Add every item on the same invoice — they can be from different categories.
+                Missing an item? Ask an Admin to add it.
+              </Hint>
             </div>
 
-            {item && rule ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-sm dark:bg-neutral-900">
-                <span className="text-neutral-500">Payment rule</span>
-                <Badge tone={RULE_TONE[rule]}>{rule.replace(/_/g, ' ').toLowerCase()}</Badge>
-                {item.categories?.erp_item_group && <Badge tone="neutral">{item.categories.erp_item_group}</Badge>}
-                {item.uom && <span className="ml-auto text-xs text-neutral-500">Unit: {item.uom}</span>}
-              </div>
-            ) : (
-              <Hint className="mt-0">Items come from the approved list. Missing one? Ask an Admin to add it.</Hint>
-            )}
+            <div className="flex items-center justify-between rounded-xl bg-neutral-900 px-4 py-3 text-white dark:bg-neutral-100 dark:text-neutral-900">
+              <span className="text-sm">
+                Total · {lines.length} item{lines.length === 1 ? '' : 's'}
+              </span>
+              <span className="tabular text-lg font-semibold">{INR.format(total)}</span>
+            </div>
 
             {side === 'credit' ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div><Label htmlFor="qty">Quantity (kg)</Label>
-                  <Input id="qty" type="number" inputMode="decimal" step="0.001" placeholder="0" className="tabular"
-                         value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={locked} /></div>
-                <div><Label htmlFor="rate">Rate per kg</Label>
-                  <MoneyInput id="rate" type="number" step="0.01" placeholder="0.00"
-                              value={rate} onChange={(e) => setRate(e.target.value)} disabled={locked} /></div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="buyer">Buyer / party</Label>
-                  <Input id="buyer" placeholder="Who bought it" value={buyerParty}
-                         onChange={(e) => setBuyerParty(e.target.value)} disabled={locked} />
-                  <Hint>If an employee bought the scrap, put their name here, not in the item.</Hint>
-                </div>
+              <div>
+                <Label htmlFor="buyer">Buyer / party</Label>
+                <Input id="buyer" placeholder="Who bought it" value={buyerParty}
+                       onChange={(e) => setBuyerParty(e.target.value)} disabled={locked} />
+                <Hint>If an employee bought the scrap, put their name here, not in the item.</Hint>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><Label htmlFor="qty">Quantity</Label>
-                  <Input id="qty" type="number" inputMode="decimal" step="0.001" placeholder="0" className="tabular"
-                         value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={locked} /></div>
-                <div><Label htmlFor="vendor">Vendor</Label>
-                  <Input id="vendor" placeholder="Shop or supplier" value={vendorName}
-                         onChange={(e) => setVendorName(e.target.value)} disabled={locked} /></div>
                 <div className="sm:col-span-2">
                   <Label htmlFor="pf">Purchase for <span className="text-red-600">*</span></Label>
                   <Input id="pf" required placeholder="Which machine, area or purpose"
                          value={purchaseFor} onChange={(e) => setPurchaseFor(e.target.value)} disabled={locked} />
                 </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="vendor">Vendor</Label>
+                  <Input id="vendor" placeholder="Shop or supplier" value={vendorName}
+                         onChange={(e) => setVendorName(e.target.value)} disabled={locked} />
+                </div>
               </div>
             )}
           </FormSection>
 
-          <FormSection step={3} title="Money">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="amount">Amount {side === 'debit' ? 'paid' : 'received'}</Label>
-                <MoneyInput id="amount" type="number" step="0.01" required placeholder="0.00"
-                            value={autoAmount ?? amount} onChange={(e) => setAmount(e.target.value)}
-                            disabled={locked || !!autoAmount} />
-                {autoAmount && <Hint>Quantity × rate = <span className="tabular font-medium text-neutral-700 dark:text-neutral-300">{INR.format(Number(autoAmount))}</span></Hint>}
-              </div>
-              <div>
-                <Label>Payment mode</Label>
-                <Segmented name="Payment mode" value={paymentMode} onChange={setPaymentMode} options={MODES} disabled={locked} />
-                {paymentMode === 'credit' && (
-                  <Hint className="text-amber-700 dark:text-amber-400">Credit purchases don&apos;t move the cash balance until they are paid.</Hint>
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="notes">Notes <span className="font-normal text-neutral-400">(optional)</span></Label>
-                <Textarea id="notes" rows={2} placeholder="Anything the approver should know"
-                          value={notes} onChange={(e) => setNotes(e.target.value)} />
-              </div>
+          <FormSection step={3} title="Payment and proof">
+            <div>
+              <Label>Payment mode</Label>
+              <Segmented name="Payment mode" value={paymentMode} onChange={setPaymentMode} options={MODES} disabled={locked} />
+              {paymentMode === 'credit' && (
+                <Hint className="text-amber-700 dark:text-amber-400">Credit purchases don&apos;t move the cash balance until they are paid.</Hint>
+              )}
+            </div>
+
+            <InvoiceCapture value={invoice} onChange={setInvoice} disabled={busy} />
+
+            <div>
+              <Label htmlFor="notes">Notes <span className="font-normal text-neutral-400">(optional)</span></Label>
+              <Textarea id="notes" rows={2} placeholder="Anything the approver should know"
+                        value={notes} onChange={(e) => setNotes(e.target.value)} disabled={locked} />
             </div>
           </FormSection>
         </CardBody>
       </Card>
 
-      {poBlocked && (
-        <Alert tone="red" title="This cannot be paid from scrap cash">
-          <p className="flex items-start gap-1.5">
+      {blocked.length > 0 && (
+        <Alert tone="red" title="Part of this cannot be paid from scrap cash">
+          <div className="flex items-start gap-1.5">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              <strong>{item?.canonical_name}</strong> falls under{' '}
-              <strong>{item?.categories?.name}</strong>
-              {item?.categories?.erp_item_group && ` (${item.categories.erp_item_group})`}.
-              {rule === 'PO_IF_ASSET'
-                ? ` The amount is at or above the ${INR.format(threshold)} threshold for this category.`
-                : ''}{' '}
-              Raise a Purchase Order in ERP instead of paying from scrap cash.
-            </span>
-          </p>
+            <div className="space-y-1">
+              {blocked.map((l) => {
+                const it = itemById.get(l.itemId)!;
+                const threshold = thresholds[it.category_id] ?? 5000;
+                return (
+                  <p key={l.id}>
+                    <strong>{it.canonical_name}</strong> falls under <strong>{it.categories?.name}</strong>
+                    {it.categories?.erp_item_group && ` (${it.categories.erp_item_group})`}
+                    {it.categories?.payment_rule === 'PO_IF_ASSET' && ` and is at or above the ${INR.format(threshold)} threshold`}.
+                  </p>
+                );
+              })}
+              <p>Raise a Purchase Order in ERP for {blocked.length === 1 ? 'it' : 'these'}, or remove {blocked.length === 1 ? 'it' : 'them'} from this entry.</p>
+            </div>
+          </div>
           {canOverride ? (
             <div className="mt-3 border-t border-red-200 pt-3 dark:border-red-900">
               {!showOverride ? (
@@ -350,9 +400,9 @@ export function EntryForm({
                             onChange={(e) => setOverrideReason(e.target.value)}
                             placeholder="e.g. Line down at 2am, bearing replaced to resume production" />
                   <p className="mt-1.5 text-xs">
-                    {overrideReason.trim().length}/20 characters. Every override is logged,
-                    notified to Admin and Finance the same day, and appears on the monthly overrides report.
-                    You cannot override an entry you created yourself.
+                    {overrideReason.trim().length}/20 characters. The override is recorded on the
+                    blocked {blocked.length === 1 ? 'item' : 'items'} only, logged, notified to Admin and Finance the
+                    same day, and shown on the monthly overrides report. You cannot override an entry you created yourself.
                   </p>
                 </>
               )}
@@ -363,31 +413,23 @@ export function EntryForm({
         </Alert>
       )}
 
-      {locked && plant && (
-        <Card><CardBody>
-          <InvoiceCapture transactionId={draftId} plantCode={plant.code} onCaptured={setInvoice} />
-        </CardBody></Card>
-      )}
-
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
       {/* On phones the action bar sits above the tab bar, always in reach. */}
       <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:bottom-0 dark:border-neutral-800 dark:bg-neutral-950/95 sm:dark:bg-transparent">
         <div className="flex items-center gap-3">
-          {(autoAmount ?? amount) && (
-            <div className="mr-auto sm:hidden">
-              <p className="text-[11px] uppercase tracking-wide text-neutral-500">{side === 'credit' ? 'Received' : 'Paid'}</p>
-              <p className="tabular text-base font-semibold">{INR.format(Number(autoAmount ?? amount) || 0)}</p>
-            </div>
-          )}
+          <div className="mr-auto sm:hidden">
+            <p className="text-[11px] uppercase tracking-wide text-neutral-500">{lines.length} item{lines.length === 1 ? '' : 's'}</p>
+            <p className="tabular text-base font-semibold">{INR.format(total)}</p>
+          </div>
           {locked && (
-            <Button type="button" variant="ghost" onClick={() => { setDraftId(null); setInvoice(null); setMsg(null); }}>
+            <Button type="button" variant="ghost" onClick={() => { resetForm(); setMsg(null); }}>
               Start over
             </Button>
           )}
           <Button type="submit" disabled={!canSubmit} className="flex-1 sm:flex-none">
             <Send className="h-4 w-4" />
-            {!locked ? 'Save and attach invoice' : 'Submit for approval'}
+            {busy ? 'Submitting…' : !invoice && linesReady ? 'Attach invoice to submit' : 'Submit for approval'}
           </Button>
         </div>
       </div>

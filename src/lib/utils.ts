@@ -155,9 +155,12 @@ export function capturePosition(): Promise<{ lat: number; lng: number } | null> 
   });
 }
 
-export function invoicePath(plantCode: string, txnId: string, ext: string) {
+export function invoicePath(plantCode: string, txnId: string, ext: string, hash?: string) {
   const now = new Date();
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
-  return `${plantCode}/${yyyy}/${mm}/${txnId}.${ext}`;
+  // The image's own hash in the name: a retry with a different photo never
+  // collides with the first upload (objects cannot be overwritten).
+  const tag = hash ? `-${hash.slice(0, 12)}` : '';
+  return `${plantCode}/${yyyy}/${mm}/${txnId}${tag}.${ext}`;
 }

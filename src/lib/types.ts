@@ -50,6 +50,7 @@ export interface Transaction {
   approved_at: string | null; rejection_reason: string | null;
   po_override: boolean; po_override_reason: string | null;
   legacy: boolean; notes: string | null; created_at: string;
+  bill_id: string | null;
   items?: Item; categories?: Category; invoices?: Invoice[]; plants?: Plant;
 }
 
