@@ -5,23 +5,27 @@ import { AlertTriangle, Lock, Send } from 'lucide-react';
 import { createDraft, submitTransaction } from '@/lib/actions';
 import { enqueue, isOnline, newId } from '@/lib/offline';
 import { InvoiceCapture, type CapturedInvoice } from '@/components/invoice-capture';
+import { PlantAccessGate } from '@/components/plant-access';
 import { Alert, Button, Card, CardBody, CardHeader, Input, Label, Select, Textarea, Badge } from '@/components/ui';
-import { INR, type Item, type LedgerSide, type Plant, type PaymentRule } from '@/lib/types';
+import { INR, type Item, type LedgerSide, type Plant, type PaymentRule, type PlantAccessMap } from '@/lib/types';
 
 const RULE_TONE: Record<PaymentRule, 'green' | 'amber' | 'red' | 'blue'> = {
   CASH_ALLOWED: 'green', PO_IF_ASSET: 'amber', PO_REQUIRED: 'red', INCOME: 'blue',
 };
 
 export function EntryForm({
-  side, plants, items, canOverride, thresholds,
+  side, plants, access, items, canOverride, thresholds,
 }: {
   side: LedgerSide;
   plants: Plant[];
+  access: PlantAccessMap;
   items: Item[];
   canOverride: boolean;
   thresholds: Record<string, number>;
 }) {
-  const [plantId, setPlantId] = useState(plants[0]?.id ?? '');
+  // Start on a plant the user already holds, if any.
+  const [plantId, setPlantId] = useState(
+    () => plants.find((p) => access[p.id] === 'granted')?.id ?? plants[0]?.id ?? '');
   const [itemId, setItemId] = useState('');
   const [amount, setAmount] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -45,6 +49,7 @@ export function EntryForm({
   const [busy, setBusy] = useState(false);
 
   const plant = plants.find((p) => p.id === plantId);
+  const granted = access[plantId] === 'granted';
   const item = items.find((i) => i.id === itemId);
   const rule = item?.categories?.payment_rule;
   const threshold = item ? thresholds[item.category_id] ?? 5000 : 5000;
@@ -144,6 +149,30 @@ export function EntryForm({
     setEntryId(newId());
   }
 
+  const plantPicker = (
+    <div>
+      <Label htmlFor="plant">Plant</Label>
+      <Select id="plant" value={plantId} onChange={(e) => setPlantId(e.target.value)} disabled={!!draftId}>
+        {plants.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}{access[p.id] === 'granted' ? '' : access[p.id] === 'pending' ? ' (awaiting approval)' : ' (no access)'}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+
+  if (plant && !granted) {
+    return (
+      <Card>
+        <CardBody className="space-y-4">
+          {plantPicker}
+          <PlantAccessGate key={plant.id} plant={plant} state={access[plant.id] ?? 'none'} />
+        </CardBody>
+      </Card>
+    );
+  }
+
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <Card>
@@ -158,12 +187,7 @@ export function EntryForm({
           </p>
         </CardHeader>
         <CardBody className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="plant">Plant</Label>
-            <Select id="plant" value={plantId} onChange={(e) => setPlantId(e.target.value)} disabled={!!draftId}>
-              {plants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-          </div>
+          {plantPicker}
           <div>
             <Label htmlFor="date">Date</Label>
             <Input id="date" type="date" value={txnDate} max={new Date().toISOString().slice(0, 10)}

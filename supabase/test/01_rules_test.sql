@@ -692,22 +692,19 @@ begin
       where tablename = 'invoices' and cmd in ('UPDATE','DELETE','ALL')));
 end $$;
 
--- 26  Registration: a pending user is not a user
+-- 26  Registration: open, but a new account holds no plant
 do $$
 begin
   insert into auth.users (id, email) values
     ('aaaaaaaa-0000-0000-0000-0000000000bb','newjoiner@test') on conflict do nothing;
-  insert into profiles (id, full_name, email, role, status, requested_plant_code)
-  values ('aaaaaaaa-0000-0000-0000-0000000000bb','New Joiner','newjoiner@test',
-          'data_entry','pending','INDORE') on conflict do nothing;
-  perform _t.eq('26  a self-registered account starts pending',
-    (select status::text from profiles where email='newjoiner@test'), 'pending');
-  perform _t.truth('26a a pending user has no plant and so can touch nothing',
+  perform _t.eq('26  a self-registered account can sign in at once (active)',
+    (select status::text from profiles where email='newjoiner@test'), 'active');
+  perform _t.truth('26a but it holds no plant, so it sees no plant''s money',
     (select count(*) = 0 from user_plants where user_id='aaaaaaaa-0000-0000-0000-0000000000bb'));
-  perform _t.truth('26c the database creates the pending profile when Auth creates the user',
+  perform _t.truth('26c the database creates the profile, as data entry, when Auth creates the user',
     (select count(*) = 1 from profiles
       where id = 'aaaaaaaa-0000-0000-0000-0000000000bb'
-        and role = 'data_entry' and status = 'pending'));
+        and role = 'data_entry' and status = 'active'));
   perform _t.truth('26b RLS is on for every table, with no exceptions',
     (select count(*) = 0 from pg_tables tb
       join pg_class c on c.relname = tb.tablename and c.relnamespace = 'public'::regnamespace
@@ -725,11 +722,76 @@ select _t.blocked('26d a new user cannot insert their own profile as an active a
   $q$insert into profiles (id, full_name, email, role, status)
      values ('aaaaaaaa-0000-0000-0000-0000000000cc','Grabby','grabby@test','admin','active')$q$,
   'row-level security');
-select _t.ok('26e but may insert a pending data-entry row for themselves',
+select _t.ok('26e but may insert a plain data-entry row for themselves',
   $q$insert into profiles (id, full_name, email, role, status)
      values ('aaaaaaaa-0000-0000-0000-0000000000cc','Grabby','grabby@test','data_entry','pending')$q$);
 reset role;
 reset request.jwt.claim.sub;
+
+-- 27  Plant access: asked the first time a plant is picked, decided by an Admin
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000bb';
+select _t.truth('27  before approval the new user sees no Indore transactions',
+  (select count(*) = 0 from transactions t join plants p on p.id = t.plant_id where p.code = 'INDORE'));
+select _t.ok('27a the user can request Indore',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-0000000000bb', id from plants where code = 'INDORE'$q$);
+select _t.blocked('27b asking twice for the same plant is refused',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-0000000000bb', id from plants where code = 'INDORE'$q$,
+  'duplicate key');
+select _t.blocked('27c a user cannot request a plant on someone else''s behalf',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-000000000004', id from plants where code = 'PURNEA'$q$,
+  'row-level security');
+do $$ begin
+  update plant_access_requests set status = 'approved'
+   where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb';
+  perform _t.truth('27d the user cannot approve their own request',
+    (select count(*) = 0 from user_plants where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb'));
+end $$;
+select _t.truth('27e still no Indore rows while the request is pending',
+  (select count(*) = 0 from transactions t join plants p on p.id = t.plant_id where p.code = 'INDORE'));
+reset role;
+-- the Admin approves
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000003';
+select _t.ok('27f an Admin approves the request',
+  $q$update plant_access_requests set status = 'approved'
+     where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb'$q$);
+reset role;
+select _t.truth('27g approval grants the plant and records who decided',
+  (select count(*) = 1 from user_plants up join plants p on p.id = up.plant_id
+    where up.user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb' and p.code = 'INDORE')
+  and (select decided_by = 'aaaaaaaa-0000-0000-0000-000000000003' and decided_at is not null
+         from plant_access_requests where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb'));
+select _t.truth('27h the Admins were notified of the request',
+  (select count(*) > 0 from notifications where kind = 'plant_access_request'));
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000bb';
+select _t.truth('27i after approval the user sees Indore''s rows',
+  (select count(*) > 0 from transactions t join plants p on p.id = t.plant_id where p.code = 'INDORE'));
+select _t.blocked('27j a plant already held cannot be requested again',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-0000000000bb', id from plants where code = 'INDORE'$q$);
+reset role;
+reset request.jwt.claim.sub;
+
+-- 28  The named Admin address
+insert into app_settings (key, value) values ('admin_emails', '["boss@test"]')
+  on conflict (key) do update set value = '["jatoth.r@farmley.com","boss@test"]';
+insert into auth.users (id, email) values ('aaaaaaaa-0000-0000-0000-0000000000ee', 'boss@test');
+select _t.eq('28  an unconfirmed listed address is NOT made Admin',
+  (select role::text from profiles where id = 'aaaaaaaa-0000-0000-0000-0000000000ee'), 'data_entry');
+update auth.users set email_confirmed_at = now() where id = 'aaaaaaaa-0000-0000-0000-0000000000ee';
+select _t.truth('28a once confirmed it becomes Admin with every plant',
+  (select role = 'admin' from profiles where id = 'aaaaaaaa-0000-0000-0000-0000000000ee')
+  and (select count(*) = (select count(*) from plants) from user_plants
+        where user_id = 'aaaaaaaa-0000-0000-0000-0000000000ee'));
+insert into auth.users (id, email, email_confirmed_at)
+  values ('aaaaaaaa-0000-0000-0000-0000000000ff', 'someone@test', now());
+select _t.eq('28b any other confirmed address stays data entry',
+  (select role::text from profiles where id = 'aaaaaaaa-0000-0000-0000-0000000000ff'), 'data_entry');
 
 -- ============================== results ===================================
 \echo ''
