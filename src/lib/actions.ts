@@ -332,3 +332,11 @@ export async function updateThreshold(
     return { ok: true, message: 'Threshold saved.' };
   } catch (e) { return toError(e); }
 }
+
+/** Ends the session on this device and goes back to the sign-in page. */
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  const { redirect } = await import('next/navigation');
+  redirect('/login');
+}

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { Badge } from '@/components/ui';
+import { UserMenu } from '@/components/user-menu';
 import { OfflineQueue } from '@/components/offline-queue';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -42,10 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2 text-sm">
-            <span className="text-neutral-500">{profile.full_name}</span>
-            <Badge tone="blue">{profile.role.replace('_', ' ')}</Badge>
-          </div>
+          <UserMenu name={profile.full_name} email={profile.email ?? user.email ?? ''} role={profile.role} />
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
