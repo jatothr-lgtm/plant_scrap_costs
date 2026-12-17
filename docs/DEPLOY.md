@@ -70,6 +70,12 @@ Project → Settings → Environment Variables. `.env.example` lists them all.
 | `GOOGLE_SHEET_ID` | target spreadsheet id | Production | Only for the Sheets push |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | service account email | Production | Only for the Sheets push |
 | `GOOGLE_PRIVATE_KEY` | its private key, `\n` kept as written | Production | Only for the Sheets push |
+
+**Google Sheet setup (once):** create a Google Cloud service account with the Google Sheets API
+enabled and download a JSON key. Put its `client_email` in `GOOGLE_SERVICE_ACCOUNT_EMAIL` and its
+`private_key` in `GOOGLE_PRIVATE_KEY`. Create a blank Google Sheet, share it with that email as
+**Editor**, and put the id from its URL (`/spreadsheets/d/<id>/edit`) in `GOOGLE_SHEET_ID`. The
+nightly run, or **Reports → Update Google Sheet now**, creates the Summary and plant tabs.
 | `SYNC_SECRET` | random string | Production | Only for a non-Vercel scheduler |
 
 A random secret:
@@ -91,7 +97,7 @@ requests get preview deployments.
 
 | Job | Path | When (IST) |
 |---|---|---|
-| Push approved rows to Google Sheets | `/api/sheets/sync` | 00:00 |
+| Copy the whole ledger to Google Sheets (Summary + one tab per plant, rewritten each run) | `/api/sheets/sync` | 00:00 |
 | Purge drafts with no proof after 24 h | `/api/cron/purge-drafts` | 00:30 |
 
 Vercel calls them with `Authorization: Bearer $CRON_SECRET`; anything else gets
@@ -188,7 +194,8 @@ npm run test:db    # needs a local Postgres; set PGHOST / PGPORT / PGUSER
 | Build fails on Vercel | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` missing |
 | Scheduled job returns 401 | `CRON_SECRET` not set in Production |
 | Scheduled job returns 500 "service credentials" | `SUPABASE_SERVICE_ROLE_KEY` not set |
-| Sheets push returns "GOOGLE_SHEET_ID is not configured" | Sheets variables missing; rows stay queued, nothing is lost |
+| Sheets sync returns "GOOGLE_SHEET_ID is not configured" | Sheets variables missing. Nothing is lost: the next run copies everything |
+| Sheets sync returns "Google Sheets 403" | Share the sheet with the service-account email as **Editor** |
 | Dashboard shows no plants | Your user has no `user_plants` rows (Part D) |
 | "Proof of payment is required" | Working as designed: attach the invoice first |
 | OCR never fills the form | `OCR_API_KEY` missing; manual entry is the intended fallback |

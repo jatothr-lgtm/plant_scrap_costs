@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import {
   creditBillSchema, debitBillSchema, overrideSchema, approveSchema,
 } from '@/lib/validation/schemas';
+import { syncLedgerToSheet } from '@/lib/sheets';
 
 export type ActionResult =
   | { ok: true; id?: string; message?: string }
@@ -342,4 +343,16 @@ export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
   const { redirect } = await import('next/navigation');
   redirect('/login');
+}
+
+/** Admin: copy the ledger to the Google Sheet now, without waiting for the nightly run. */
+export async function syncSheetNow(): Promise<ActionResult> {
+  try {
+    const { profile } = await me();
+    if (profile.role !== 'admin') return { ok: false, error: 'Only an Admin can sync the Google Sheet.' };
+  } catch (e) { return toError(e); }
+  const r = await syncLedgerToSheet();
+  return r.ok
+    ? { ok: true, message: `Google Sheet updated: ${r.rows} entries across ${r.plants} plant tabs.` }
+    : { ok: false, error: r.error };
 }

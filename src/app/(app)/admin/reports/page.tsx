@@ -1,6 +1,7 @@
 // Per-user data behind auth: never prerender this route.
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCurrentProfile } from '@/lib/supabase/server';
+import { SheetSync } from '@/components/sheet-sync';
 import { Alert, Badge, Card, CardBody, CardHeader } from '@/components/ui';
 import { formatINR, formatDate } from '@/lib/format';
 
@@ -13,6 +14,9 @@ import { formatINR, formatDate } from '@/lib/format';
  */
 export default async function ReportsPage() {
   const supabase = await createClient();
+  const isAdmin = (await getCurrentProfile())?.role === 'admin';
+  const sheetId = process.env.GOOGLE_SHEET_ID;
+  const sheetUrl = sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}/edit` : null;
 
   const [unverified, variance, overrideRate, manualRate, exceptions] = await Promise.all([
     supabase.from('v_unverified_proof').select('*').order('txn_date', { ascending: false }).limit(100),
@@ -37,6 +41,19 @@ export default async function ReportsPage() {
           on the Approvals screen.
         </p>
       </div>
+
+      {isAdmin && (
+        <Card>
+          <CardHeader>
+            <h2 className="font-semibold">Google Sheet</h2>
+            <p className="mt-0.5 text-sm text-neutral-500">
+              Every entry is copied to the Google Sheet each night at 12:00 midnight IST: a Summary
+              tab and one tab per plant. The sheet is a copy for reading; the app stays the record.
+            </p>
+          </CardHeader>
+          <CardBody><SheetSync sheetUrl={sheetUrl} /></CardBody>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
