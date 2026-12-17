@@ -1,13 +1,29 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Lock, Send } from 'lucide-react';
+import { AlertTriangle, Check, Lock, Send } from 'lucide-react';
 import { createDraft, submitTransaction } from '@/lib/actions';
 import { enqueue, isOnline, newId } from '@/lib/offline';
 import { InvoiceCapture, type CapturedInvoice } from '@/components/invoice-capture';
 import { PlantAccessGate } from '@/components/plant-access';
-import { Alert, Button, Card, CardBody, CardHeader, Input, Label, Select, Textarea, Badge } from '@/components/ui';
+import { Combobox } from '@/components/combobox';
+import { Alert, Button, Card, CardBody, Input, Label, Select, Textarea, Badge, FormSection, Hint, Segmented } from '@/components/ui';
 import { INR, type Item, type LedgerSide, type Plant, type PaymentRule, type PlantAccessMap } from '@/lib/types';
+
+const MODES = [
+  { value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' },
+  { value: 'cheque', label: 'Cheque' }, { value: 'credit', label: 'Credit (unpaid)' },
+];
+
+/** ₹ in front of a money field, so the unit is never in doubt. */
+function MoneyInput(props: React.ComponentProps<'input'>) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-neutral-400">₹</span>
+      <Input {...props} inputMode="decimal" className="tabular pl-7" />
+    </div>
+  );
+}
 
 const RULE_TONE: Record<PaymentRule, 'green' | 'amber' | 'red' | 'blue'> = {
   CASH_ALLOWED: 'green', PO_IF_ASSET: 'amber', PO_REQUIRED: 'red', INCOME: 'blue',
@@ -56,9 +72,13 @@ export function EntryForm({
 
   // Categories that have at least one selectable item on this side.
   const categories = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const i of items) if (i.categories) seen.set(i.category_id, i.categories.name);
-    return [...seen].map(([id, name]) => ({ id, name }))
+    const seen = new Map<string, { name: string; count: number }>();
+    for (const i of items) {
+      if (!i.categories) continue;
+      const c = seen.get(i.category_id) ?? { name: i.categories.name, count: 0 };
+      c.count++; seen.set(i.category_id, c);
+    }
+    return [...seen].map(([id, c]) => ({ id, ...c }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [items]);
   const categoryItems = useMemo(
@@ -169,7 +189,7 @@ export function EntryForm({
   if (plant && !granted) {
     return (
       <Card>
-        <CardBody className="space-y-4">
+        <CardBody className="space-y-5">
           {plantPicker}
           <PlantAccessGate key={plant.id} plant={plant} state={access[plant.id] ?? 'none'} />
         </CardBody>
@@ -177,124 +197,129 @@ export function EntryForm({
     );
   }
 
+  const locked = !!draftId;
+  const canSubmit = !busy && !(locked && !invoice)
+    && !(poBlocked && !(canOverride && showOverride && overrideReason.trim().length >= 20));
+
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-4">
+      {/* Progress: fill in → attach proof → submit */}
+      <ol className="flex items-center gap-2 text-xs font-medium sm:text-sm">
+        {['Details', 'Invoice', 'Submit'].map((label, i) => {
+          const stage = !locked ? 0 : !invoice ? 1 : 2;
+          const done = i < stage, now = i === stage;
+          return (
+            <li key={label} className="flex flex-1 items-center gap-2">
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] ring-1 ring-inset ${
+                done ? 'bg-brand-600 text-white ring-brand-600'
+                  : now ? 'bg-brand-50 text-brand-700 ring-brand-300 dark:bg-brand-900/30 dark:text-brand-200'
+                  : 'bg-white text-neutral-400 ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-800'}`}>
+                {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+              </span>
+              <span className={now || done ? 'text-neutral-900 dark:text-neutral-100' : 'text-neutral-400'}>{label}</span>
+              {i < 2 && <span className={`h-px flex-1 ${done ? 'bg-brand-300' : 'bg-neutral-200 dark:bg-neutral-800'}`} />}
+            </li>
+          );
+        })}
+      </ol>
+
       <Card>
-        <CardHeader>
-          <h2 className="font-semibold">
-            {side === 'credit' ? 'Record a scrap sale' : 'Record an expense'}
-          </h2>
-          <p className="mt-0.5 text-sm text-neutral-500">
-            {side === 'credit'
-              ? 'Money received for waste material or by-product sold from the plant.'
-              : 'Money paid out of the scrap cash pool.'}
-          </p>
-        </CardHeader>
-        <CardBody className="grid gap-4 sm:grid-cols-2">
-          {plantPicker}
-          <div>
-            <Label htmlFor="date">Date</Label>
-            <Input id="date" type="date" value={txnDate} max={new Date().toISOString().slice(0, 10)}
-                   onChange={(e) => setTxnDate(e.target.value)} disabled={!!draftId} />
-          </div>
-
-          <div>
-            <Label htmlFor="category">Category</Label>
-            <Select id="category" value={categoryId} disabled={!!draftId}
-                    onChange={(e) => { setCategoryId(e.target.value); setItemId(''); }}>
-              <option value="">Select a category…</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="item">Item name</Label>
-            <Select id="item" value={itemId} onChange={(e) => setItemId(e.target.value)}
-                    disabled={!!draftId || !categoryId}>
-              <option value="">{categoryId ? 'Select an item…' : 'Pick a category first'}</option>
-              {categoryItems.map((i) => <option key={i.id} value={i.id}>{i.canonical_name}</option>)}
-            </Select>
-          </div>
-          <p className="-mt-2 text-xs text-neutral-500 sm:col-span-2">
-            Items come from the approved master. If something is missing, ask an Admin to add it.
-          </p>
-
-          {item && rule && (
-            <div className="sm:col-span-2">
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 dark:border-neutral-800 dark:bg-neutral-900">
-                <span className="text-sm text-neutral-600 dark:text-neutral-400">Category</span>
-                <span className="text-sm font-medium">{item.categories?.name}</span>
-                <Badge tone={RULE_TONE[rule]}>{rule.replace(/_/g, ' ')}</Badge>
-                {item.categories?.erp_item_group && (
-                  <Badge tone="neutral">{item.categories.erp_item_group}</Badge>
-                )}
+        <CardBody className="space-y-8">
+          <FormSection step={1} title="Where and when">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {plantPicker}
+              <div>
+                <Label htmlFor="date">Date</Label>
+                <Input id="date" type="date" value={txnDate} max={new Date().toISOString().slice(0, 10)}
+                       onChange={(e) => setTxnDate(e.target.value)} disabled={locked} />
               </div>
             </div>
-          )}
+          </FormSection>
 
-          {side === 'credit' ? (
-            <>
-              <div><Label htmlFor="qty">Quantity (kg)</Label>
-                <Input id="qty" type="number" step="0.001" value={quantity}
-                       onChange={(e) => setQuantity(e.target.value)} disabled={!!draftId} /></div>
-              <div><Label htmlFor="rate">Rate per kg</Label>
-                <Input id="rate" type="number" step="0.01" value={rate}
-                       onChange={(e) => setRate(e.target.value)} disabled={!!draftId} /></div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="buyer">Buyer / Party</Label>
-                <Input id="buyer" placeholder="Who bought it" value={buyerParty}
-                       onChange={(e) => setBuyerParty(e.target.value)} disabled={!!draftId} />
-                <p className="mt-1.5 text-xs text-neutral-500">
-                  If an employee bought the scrap, their name goes here — never in the item field.
-                </p>
+          <FormSection step={2} title={side === 'credit' ? 'What was sold' : 'What was bought'}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="category">Category</Label>
+                <Combobox id="category" value={categoryId} disabled={locked} noun="categories"
+                          placeholder="Search or pick a category"
+                          options={categories.map((c) => ({ value: c.id, label: c.name, hint: `${c.count} item${c.count === 1 ? '' : 's'}` }))}
+                          onChange={(v) => { setCategoryId(v); setItemId(''); }} />
               </div>
-            </>
-          ) : (
-            <>
-              <div><Label htmlFor="qty">Quantity</Label>
-                <Input id="qty" type="number" step="0.001" value={quantity}
-                       onChange={(e) => setQuantity(e.target.value)} disabled={!!draftId} /></div>
-              <div><Label htmlFor="vendor">Vendor</Label>
-                <Input id="vendor" value={vendorName}
-                       onChange={(e) => setVendorName(e.target.value)} disabled={!!draftId} /></div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="pf">Purchase for <span className="text-red-600">*</span></Label>
-                <Input id="pf" required placeholder="Which machine, area or purpose"
-                       value={purchaseFor} onChange={(e) => setPurchaseFor(e.target.value)}
-                       disabled={!!draftId} />
+              <div>
+                <Label htmlFor="item">Item name</Label>
+                <Combobox id="item" value={itemId} onChange={setItemId} disabled={locked || !categoryId}
+                          placeholder={categoryId ? `Search ${categoryItems.length} items` : 'Pick a category first'}
+                          emptyText="No item matches. Ask an Admin to add it."
+                          options={categoryItems.map((i) => ({ value: i.id, label: i.canonical_name }))} />
               </div>
-            </>
-          )}
+            </div>
 
-          <div>
-            <Label htmlFor="amount">Amount {side === 'debit' ? 'paid' : 'received'}</Label>
-            <Input id="amount" type="number" step="0.01" required
-                   value={autoAmount ?? amount}
-                   onChange={(e) => setAmount(e.target.value)}
-                   disabled={!!draftId || !!autoAmount} />
-            {autoAmount && (
-              <p className="mt-1 text-xs text-neutral-500">
-                Calculated from quantity × rate = {INR.format(Number(autoAmount))}
-              </p>
+            {item && rule ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-sm dark:bg-neutral-900">
+                <span className="text-neutral-500">Payment rule</span>
+                <Badge tone={RULE_TONE[rule]}>{rule.replace(/_/g, ' ').toLowerCase()}</Badge>
+                {item.categories?.erp_item_group && <Badge tone="neutral">{item.categories.erp_item_group}</Badge>}
+                {item.uom && <span className="ml-auto text-xs text-neutral-500">Unit: {item.uom}</span>}
+              </div>
+            ) : (
+              <Hint className="mt-0">Items come from the approved list. Missing one? Ask an Admin to add it.</Hint>
             )}
-          </div>
-          <div>
-            <Label htmlFor="mode">Payment mode</Label>
-            <Select id="mode" value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)} disabled={!!draftId}>
-              <option value="cash">Cash</option><option value="upi">UPI</option>
-              <option value="card">Card</option><option value="cheque">Cheque</option>
-              <option value="credit">Credit (not yet paid)</option>
-            </Select>
-            {paymentMode === 'credit' && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                Credit purchases do not move the cash balance until they are paid.
-              </p>
-            )}
-          </div>
 
-          <div className="sm:col-span-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea id="notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
+            {side === 'credit' ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div><Label htmlFor="qty">Quantity (kg)</Label>
+                  <Input id="qty" type="number" inputMode="decimal" step="0.001" placeholder="0" className="tabular"
+                         value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={locked} /></div>
+                <div><Label htmlFor="rate">Rate per kg</Label>
+                  <MoneyInput id="rate" type="number" step="0.01" placeholder="0.00"
+                              value={rate} onChange={(e) => setRate(e.target.value)} disabled={locked} /></div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="buyer">Buyer / party</Label>
+                  <Input id="buyer" placeholder="Who bought it" value={buyerParty}
+                         onChange={(e) => setBuyerParty(e.target.value)} disabled={locked} />
+                  <Hint>If an employee bought the scrap, put their name here, not in the item.</Hint>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div><Label htmlFor="qty">Quantity</Label>
+                  <Input id="qty" type="number" inputMode="decimal" step="0.001" placeholder="0" className="tabular"
+                         value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={locked} /></div>
+                <div><Label htmlFor="vendor">Vendor</Label>
+                  <Input id="vendor" placeholder="Shop or supplier" value={vendorName}
+                         onChange={(e) => setVendorName(e.target.value)} disabled={locked} /></div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="pf">Purchase for <span className="text-red-600">*</span></Label>
+                  <Input id="pf" required placeholder="Which machine, area or purpose"
+                         value={purchaseFor} onChange={(e) => setPurchaseFor(e.target.value)} disabled={locked} />
+                </div>
+              </div>
+            )}
+          </FormSection>
+
+          <FormSection step={3} title="Money">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="amount">Amount {side === 'debit' ? 'paid' : 'received'}</Label>
+                <MoneyInput id="amount" type="number" step="0.01" required placeholder="0.00"
+                            value={autoAmount ?? amount} onChange={(e) => setAmount(e.target.value)}
+                            disabled={locked || !!autoAmount} />
+                {autoAmount && <Hint>Quantity × rate = <span className="tabular font-medium text-neutral-700 dark:text-neutral-300">{INR.format(Number(autoAmount))}</span></Hint>}
+              </div>
+              <div>
+                <Label>Payment mode</Label>
+                <Segmented name="Payment mode" value={paymentMode} onChange={setPaymentMode} options={MODES} disabled={locked} />
+                {paymentMode === 'credit' && (
+                  <Hint className="text-amber-700 dark:text-amber-400">Credit purchases don&apos;t move the cash balance until they are paid.</Hint>
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="notes">Notes <span className="font-normal text-neutral-400">(optional)</span></Label>
+                <Textarea id="notes" rows={2} placeholder="Anything the approver should know"
+                          value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </div>
+            </div>
+          </FormSection>
         </CardBody>
       </Card>
 
@@ -313,14 +338,14 @@ export function EntryForm({
             </span>
           </p>
           {canOverride ? (
-            <div className="mt-3 border-t border-red-300 pt-3 dark:border-red-900">
+            <div className="mt-3 border-t border-red-200 pt-3 dark:border-red-900">
               {!showOverride ? (
                 <Button type="button" variant="ghost" onClick={() => setShowOverride(true)}>
                   <AlertTriangle className="h-4 w-4" /> Override as Plant Head
                 </Button>
               ) : (
                 <>
-                  <Label htmlFor="reason">Reason for the override (minimum 20 characters)</Label>
+                  <Label htmlFor="reason">Reason for the override (at least 20 characters)</Label>
                   <Textarea id="reason" rows={2} value={overrideReason}
                             onChange={(e) => setOverrideReason(e.target.value)}
                             placeholder="e.g. Line down at 2am, bearing replaced to resume production" />
@@ -333,14 +358,12 @@ export function EntryForm({
               )}
             </div>
           ) : (
-            <p className="mt-2 text-xs">
-              Only a Plant Head or Admin can override this. Please escalate.
-            </p>
+            <p className="mt-2 text-xs">Only a Plant Head or Admin can override this. Please escalate.</p>
           )}
         </Alert>
       )}
 
-      {draftId && plant && (
+      {locked && plant && (
         <Card><CardBody>
           <InvoiceCapture transactionId={draftId} plantCode={plant.code} onCaptured={setInvoice} />
         </CardBody></Card>
@@ -348,17 +371,25 @@ export function EntryForm({
 
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
-      <div className="flex gap-3">
-        <Button type="submit" disabled={busy || (!!draftId && !invoice)
-          || (poBlocked && !(canOverride && showOverride && overrideReason.trim().length >= 20))}>
-          <Send className="h-4 w-4" />
-          {!draftId ? 'Save and attach invoice' : 'Submit for approval'}
-        </Button>
-        {draftId && (
-          <Button type="button" variant="ghost" onClick={() => { setDraftId(null); setInvoice(null); setMsg(null); }}>
-            Start over
+      {/* On phones the action bar sits above the tab bar, always in reach. */}
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:bottom-0 dark:border-neutral-800 dark:bg-neutral-950/95 sm:dark:bg-transparent">
+        <div className="flex items-center gap-3">
+          {(autoAmount ?? amount) && (
+            <div className="mr-auto sm:hidden">
+              <p className="text-[11px] uppercase tracking-wide text-neutral-500">{side === 'credit' ? 'Received' : 'Paid'}</p>
+              <p className="tabular text-base font-semibold">{INR.format(Number(autoAmount ?? amount) || 0)}</p>
+            </div>
+          )}
+          {locked && (
+            <Button type="button" variant="ghost" onClick={() => { setDraftId(null); setInvoice(null); setMsg(null); }}>
+              Start over
+            </Button>
+          )}
+          <Button type="submit" disabled={!canSubmit} className="flex-1 sm:flex-none">
+            <Send className="h-4 w-4" />
+            {!locked ? 'Save and attach invoice' : 'Submit for approval'}
           </Button>
-        )}
+        </div>
       </div>
     </form>
   );

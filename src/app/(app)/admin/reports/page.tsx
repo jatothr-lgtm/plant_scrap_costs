@@ -31,7 +31,7 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Finance reports</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Finance reports</h1>
         <p className="mt-1 text-sm text-neutral-500">
           What the controls caught. These are for reading, not for approving — approvals live
           on the Approvals screen.

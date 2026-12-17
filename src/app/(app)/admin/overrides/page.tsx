@@ -17,7 +17,7 @@ export default async function OverridesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Purchase Order overrides</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Purchase Order overrides</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Every time the PO rule was bypassed. A rising count in one category means the category rule
           or its threshold needs fixing — not that the control should be relaxed.

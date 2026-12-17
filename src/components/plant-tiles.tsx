@@ -24,11 +24,11 @@ export function PlantTiles({ plants, access }: { plants: Plant[]; access: PlantA
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {plants.map((p) => {
           const state = sent[p.id] ? 'pending' : access[p.id] ?? 'none';
-          const base = 'flex h-full flex-col gap-2 rounded-lg border p-4 text-left transition';
+          const base = 'flex h-full flex-col gap-2 rounded-xl border p-4 text-left transition min-h-24';
           if (state === 'granted') {
             return (
               <Link key={p.id} href="/debit"
-                    className={`${base} border-green-200 bg-green-50 hover:border-green-400 dark:border-green-900 dark:bg-green-950/40`}>
+                    className={`${base} border-brand-200 bg-brand-50/60 hover:border-brand-500 hover:shadow-sm dark:border-brand-800 dark:bg-brand-900/20`}>
                 <span className="font-medium">{p.name}</span>
                 <Badge tone="green"><Check className="mr-1 inline h-3 w-3" />Access</Badge>
               </Link>

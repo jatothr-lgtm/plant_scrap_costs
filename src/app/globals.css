@@ -1,26 +1,50 @@
 @import "tailwindcss";
 
+/* Scrap Ledger — one calm neutral surface, one brand accent (emerald: money in,
+   the plant floor), red only for money out and errors. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f7f6;
+  --foreground: #141714;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-brand-50: #ecfdf3;
+  --color-brand-100: #d1fadf;
+  --color-brand-200: #a6f4c5;
+  --color-brand-500: #12b76a;
+  --color-brand-600: #039855;
+  --color-brand-700: #027a48;
+  --color-brand-800: #05603a;
+  --color-brand-900: #054f31;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0c0e0c;
+    --foreground: #ececec;
   }
 }
 
+html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
 }
+
+/* Money reads in columns: same-width digits everywhere. */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Room for the phone's home indicator under the bottom bar. */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Number inputs: no spinners — amounts are typed, not nudged. */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }

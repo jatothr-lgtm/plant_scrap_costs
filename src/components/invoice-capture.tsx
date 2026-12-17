@@ -138,32 +138,37 @@ export function InvoiceCapture({
              className="hidden" onChange={onPick} />
 
       {state !== 'done' && (busy ? (
-        <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-300 py-8 text-sm dark:border-neutral-700">
+        <div className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 py-10 text-brand-800 dark:text-brand-200 text-sm dark:border-neutral-700">
           <Loader2 className="h-4 w-4 animate-spin" />
           {state === 'checking' ? 'Checking the image…'
             : state === 'uploading' ? 'Uploading…' : 'Reading invoice…'}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="ghost" onClick={() => cameraRef.current?.click()}
-                  className="border-dashed py-8">
-            <Camera className="h-4 w-4" /> Take photo
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => uploadRef.current?.click()}
-                  className="border-dashed py-8">
-            <Upload className="h-4 w-4" /> Upload photo
-          </Button>
+          {[
+            { ref: cameraRef, Icon: Camera, title: 'Take photo', sub: 'Use the camera' },
+            { ref: uploadRef, Icon: Upload, title: 'Upload photo', sub: 'Image or PDF' },
+          ].map(({ ref, Icon, title, sub }) => (
+            <button key={title} type="button" onClick={() => ref.current?.click()}
+                    className="group flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-neutral-300 px-3 py-6 text-center transition hover:border-brand-500 hover:bg-brand-50/50 sm:py-8 dark:border-neutral-700 dark:hover:bg-brand-900/20">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition group-hover:bg-brand-100 dark:bg-brand-900/40 dark:text-brand-200">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="text-sm font-semibold">{title}</span>
+              <span className="-mt-1.5 text-xs text-neutral-500">{sub}</span>
+            </button>
+          ))}
         </div>
       ))}
 
       {state === 'done' && (
-        <div className="flex items-center gap-3 rounded-lg border border-green-300 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950/40">
-          {preview && <img src={preview} alt="Captured invoice" className="h-16 w-16 rounded object-cover" />}
+        <div className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 dark:border-brand-800 dark:bg-brand-900/30">
+          {preview && <img src={preview} alt="Captured invoice" className="h-16 w-16 rounded-lg object-cover ring-1 ring-brand-200" />}
           <div className="flex-1 text-sm">
-            <p className="flex items-center gap-1.5 font-medium text-green-900 dark:text-green-200">
+            <p className="flex items-center gap-1.5 font-medium text-brand-900 dark:text-brand-100">
               <CheckCircle2 className="h-4 w-4" /> Invoice attached
             </p>
-            <p className="text-green-800 dark:text-green-300">
+            <p className="text-brand-800 dark:text-brand-200">
               {isOnline()
                 ? 'Reading the fields from it now.'
                 : 'Held on this phone with the entry — both will be sent when there is signal.'}

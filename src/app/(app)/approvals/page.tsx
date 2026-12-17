@@ -18,7 +18,7 @@ export default async function ApprovalsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Approvals</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Approvals</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Submitted entries do not affect the cash balance until approved.
           You cannot approve an entry you created yourself.

@@ -41,13 +41,13 @@ export function AdminAccess({ requests }: { requests: AccessRequestRow[] }) {
               <Badge tone="amber">wants {r.plant_name}</Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Select className="w-auto" value={role} aria-label="Role"
+              <div className="w-44"><Select value={role} aria-label="Role"
                       onChange={(e) => setRoles({ ...roles, [r.id]: e.target.value })}>
                 <option value="data_entry">Data Entry</option>
                 <option value="plant_head">Plant Head</option>
                 <option value="viewer">Viewer</option>
                 <option value="admin">Admin</option>
-              </Select>
+              </Select></div>
               <Button disabled={busy} onClick={() => start(async () => {
                 const res = await decidePlantAccess(r.id, true, role);
                 setMsg(res.ok ? { tone: 'green', text: `${r.user_email} can now use ${r.plant_name}.` } : { tone: 'red', text: res.error });

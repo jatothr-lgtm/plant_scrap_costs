@@ -2,7 +2,7 @@
 
 import { EntryForm } from '@/components/entry-form';
 import { loadEntryContext } from '@/lib/queries';
-import { Alert } from '@/components/ui';
+import { Alert, PageHeader } from '@/components/ui';
 
 export default async function DebitPage() {
   const { plants, access, items, thresholds, canOverride } = await loadEntryContext('debit');
@@ -10,9 +10,9 @@ export default async function DebitPage() {
     return <Alert tone="amber">No plants are set up yet. Ask an Admin.</Alert>;
   }
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold">Expenses</h1>
+        <PageHeader title="Expenses" description="Money paid out of the plant’s scrap cash." />
         <p className="mt-1 text-sm text-neutral-500">
           Paid out of the plant&apos;s scrap cash. Assets and spare parts must go through a Purchase Order instead.
         </p>

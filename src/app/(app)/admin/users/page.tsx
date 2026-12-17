@@ -37,7 +37,7 @@ export default async function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Plant access</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Plant access</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Anyone can register and sign in. A user asks for a plant the first time they pick it, and
           sees nothing of that plant until you approve here.
