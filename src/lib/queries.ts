@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
+import { cache } from 'react';
+import { createClient, getCurrentUser, getCurrentProfile } from '@/lib/supabase/server';
 import type { Item, LedgerSide, Plant, PlantAccessMap, Profile } from '@/lib/types';
 
 /**
@@ -6,11 +7,11 @@ import type { Item, LedgerSide, Plant, PlantAccessMap, Profile } from '@/lib/typ
  * (in user_plants), a request pending or rejected, or never asked. Admins hold
  * every plant.
  */
-export async function loadPlantAccess() {
+export const loadPlantAccess = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const [{ data: profile }, { data: plants }, { data: mine }, { data: requests }] = await Promise.all([
-    supabase.from('profiles').select('role').eq('id', user!.id).single(),
+  const user = await getCurrentUser();
+  const [profile, { data: plants }, { data: mine }, { data: requests }] = await Promise.all([
+    getCurrentProfile(),
     supabase.from('plants').select('*').eq('is_active', true).order('name'),
     supabase.from('user_plants').select('plant_id').eq('user_id', user!.id),
     supabase.from('plant_access_requests').select('plant_id, status').eq('user_id', user!.id),
@@ -26,16 +27,11 @@ export async function loadPlantAccess() {
     else access[p.id] = 'none';
   }
   return { plants: (plants ?? []) as Plant[], access };
-}
+});
 
 export async function loadEntryContext(side: LedgerSide) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  const { data: profile } = await supabase
-    .from('profiles').select('*').eq('id', user!.id).single();
-
-  const { plants, access } = await loadPlantAccess();
+  const [profile, { plants, access }] = await Promise.all([getCurrentProfile(), loadPlantAccess()]);
 
   // Only approved items are selectable (FR-7).
   const { data: items } = await supabase

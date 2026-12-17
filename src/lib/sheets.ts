@@ -1,0 +1,288 @@
+import { createClient as createServiceClient } from '@supabase/supabase-js';
+
+/**
+ * Daily copy of the ledger into Google Sheets — ONE WAY ONLY, app -> Sheets.
+ *
+ * Each run rewrites the whole spreadsheet from the database:
+ *   * a "Summary" tab: every plant's scrap income, spending, balance, pending
+ *   * one tab per plant, named after the plant, with every entry (submitted,
+ *     approved, rejected) in date order and the plant's running cash balance
+ *
+ * Rewriting rather than appending means the sheet always matches the ledger:
+ * an approval, rejection or correction made after the last run shows up on
+ * the next one, and a deleted or renamed tab is simply recreated. Nothing is
+ * ever read back: the ledger is the record, the sheet is a copy to look at.
+ *
+ * Values are written RAW, so text typed into the app (a vendor called
+ * "=IMPORTXML(...)") is stored as text and never runs as a formula.
+ */
+
+export type SheetSyncResult =
+  | { ok: true; plants: number; rows: number; syncedAt: string }
+  | { ok: false; error: string };
+
+const HEADER = [
+  'Date', 'Type', 'Category', 'Item', 'Quantity', 'Rate', 'Amount',
+  'Running balance', 'Status', 'Purchase for', 'Buyer / Party', 'Vendor',
+  'Payment mode', 'Invoice', 'PO override', 'Override reason',
+  'Entered by', 'Approved by', 'Approved at', 'Rejection reason', 'Notes',
+  'Legacy', 'Bill ID', 'Entry ID',
+];
+
+const SUMMARY_HEADER = [
+  'Plant', 'Code', 'Scrap income', 'Spent', 'Balance', 'Awaiting approval',
+  'Entries', 'Last synced (IST)',
+];
+
+type Txn = {
+  id: string; bill_id: string | null; plant_id: string; ledger_side: 'credit' | 'debit';
+  txn_date: string; quantity: number | null; rate: number | null; amount: number;
+  purchase_for: string | null; payment_mode: string | null; vendor_name: string | null;
+  buyer_party: string | null; status: string; created_by: string | null;
+  approved_by: string | null; approved_at: string | null; rejection_reason: string | null;
+  po_override: boolean | null; po_override_reason: string | null; legacy: boolean;
+  notes: string | null; created_at: string;
+  items: { canonical_name: string } | null;
+  categories: { name: string } | null;
+};
+
+export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;   // server only, never bundled
+  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+  if (!url || !serviceKey) return { ok: false, error: 'Supabase service credentials are not configured' };
+  if (!spreadsheetId) return { ok: false, error: 'GOOGLE_SHEET_ID is not configured' };
+
+  const db = createServiceClient(url, serviceKey, { auth: { persistSession: false } });
+
+  // ---------------------------------------------------------------- read --
+  const [{ data: plants, error: pErr }, { data: balances }, { data: people }] = await Promise.all([
+    db.from('plants').select('id, code, name').eq('is_active', true).order('name'),
+    db.from('plant_balances').select('*'),
+    db.from('profiles').select('id, full_name, email'),
+  ]);
+  if (pErr || !plants) return { ok: false, error: pErr?.message ?? 'Could not read plants' };
+
+  const txns: Txn[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('transactions')
+      .select('id, bill_id, plant_id, ledger_side, txn_date, quantity, rate, amount, purchase_for, '
+        + 'payment_mode, vendor_name, buyer_party, status, created_by, approved_by, approved_at, '
+        + 'rejection_reason, po_override, po_override_reason, legacy, notes, created_at, '
+        + 'items(canonical_name), categories(name)')
+      .neq('status', 'draft')
+      .order('txn_date').order('created_at').order('id')
+      .range(from, from + 999);
+    if (error) return { ok: false, error: error.message };
+    txns.push(...((data ?? []) as unknown as Txn[]));
+    if (!data || data.length < 1000) break;
+  }
+
+  const withInvoice = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('invoices').select('transaction_id').range(from, from + 999);
+    if (error) return { ok: false, error: error.message };
+    (data ?? []).forEach((r) => withInvoice.add(r.transaction_id));
+    if (!data || data.length < 1000) break;
+  }
+
+  const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email || '']));
+  const name = (id: string | null) => (id ? who.get(id) ?? '' : '');
+  const syncedAt = new Date().toISOString();
+  const syncedIst = new Date(Date.now() + 5.5 * 3600_000).toISOString().replace('T', ' ').slice(0, 16);
+
+  // ------------------------------------------------------------- shape --
+  const tabs: { title: string; values: (string | number)[][] }[] = [];
+  const summary: (string | number)[][] = [SUMMARY_HEADER];
+  const usedTitles = new Set(['Summary']);
+
+  for (const plant of plants) {
+    let title = sheetTitle(plant.name);
+    if (usedTitles.has(title)) title = sheetTitle(`${plant.name} (${plant.code})`);
+    usedTitles.add(title);
+
+    let running = 0;
+    const rows = txns.filter((t) => t.plant_id === plant.id).map((t) => {
+      // Same rule as plant_balances: approved, and not bought on credit.
+      if (t.status === 'approved' && (t.payment_mode ?? 'cash') !== 'credit') {
+        running += t.ledger_side === 'credit' ? Number(t.amount) : -Number(t.amount);
+      }
+      const invoice = withInvoice.has(t.id) ? 'Yes'
+        : t.bill_id && withInvoice.has(t.bill_id) ? 'Yes (on bill)'
+        : t.legacy ? 'Legacy' : 'No';
+      return [
+        t.txn_date,
+        t.ledger_side === 'credit' ? 'Scrap sale' : 'Expense',
+        t.categories?.name ?? '',
+        t.items?.canonical_name ?? '',
+        t.quantity ?? '',
+        t.rate ?? '',
+        Number(t.amount),
+        round3(running),
+        cap(t.status),
+        t.purchase_for ?? '',
+        t.buyer_party ?? '',
+        t.vendor_name ?? '',
+        t.payment_mode ? cap(t.payment_mode) : '',
+        invoice,
+        t.po_override ? 'Yes' : '',
+        t.po_override_reason ?? '',
+        name(t.created_by),
+        name(t.approved_by),
+        t.approved_at ? istTime(t.approved_at) : '',
+        t.rejection_reason ?? '',
+        t.notes ?? '',
+        t.legacy ? 'Yes' : '',
+        t.bill_id ?? '',
+        t.id,
+      ];
+    });
+    tabs.push({ title, values: [HEADER, ...rows] });
+
+    const b = (balances ?? []).find((x) => x.plant_id === plant.id);
+    summary.push([
+      plant.name, plant.code,
+      Number(b?.total_credit ?? 0), Number(b?.total_debit ?? 0),
+      Number(b?.balance ?? 0), Number(b?.pending_amount ?? 0),
+      rows.length, syncedIst,
+    ]);
+  }
+  tabs.unshift({ title: 'Summary', values: summary });
+
+  // ------------------------------------------------------------- write --
+  let token: string;
+  try { token = await googleAccessToken(); } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  const api = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
+  const call = async (path: string, init?: RequestInit) => {
+    const res = await fetch(`${api}${path}`, {
+      ...init,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    });
+    if (!res.ok) throw new Error(`Google Sheets ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    return res.json();
+  };
+
+  try {
+    // 1. Make sure every tab exists, and freeze each header row.
+    const meta = await call('?fields=sheets.properties(sheetId,title)');
+    const existing = new Map<string, number>(
+      (meta.sheets ?? []).map((s: { properties: { title: string; sheetId: number } }) =>
+        [s.properties.title, s.properties.sheetId]),
+    );
+    const missing = tabs.filter((t) => !existing.has(t.title));
+    if (missing.length) {
+      const added = await call(':batchUpdate', {
+        method: 'POST',
+        body: JSON.stringify({
+          requests: missing.map((t) => ({
+            addSheet: { properties: t.title === 'Summary' ? { title: t.title, index: 0 } : { title: t.title } },
+          })),
+        }),
+      });
+      for (const r of added.replies ?? []) {
+        const p = r.addSheet?.properties;
+        if (p) existing.set(p.title, p.sheetId);
+      }
+    }
+    await call(':batchUpdate', {
+      method: 'POST',
+      body: JSON.stringify({
+        requests: tabs.map((t) => ({
+          updateSheetProperties: {
+            properties: {
+              sheetId: existing.get(t.title),
+              gridProperties: { frozenRowCount: 1, rowCount: Math.max(t.values.length + 50, 1000), columnCount: 26 },
+            },
+            fields: 'gridProperties.frozenRowCount,gridProperties.rowCount,gridProperties.columnCount',
+          },
+        })),
+      }),
+    });
+
+    // 2. Clear, then write every tab in one request each.
+    await call('/values:batchClear', {
+      method: 'POST',
+      body: JSON.stringify({ ranges: tabs.map((t) => `${quote(t.title)}!A:Z`) }),
+    });
+    await call('/values:batchUpdate', {
+      method: 'POST',
+      body: JSON.stringify({
+        valueInputOption: 'RAW',
+        data: tabs.map((t) => ({ range: `${quote(t.title)}!A1`, values: t.values })),
+      }),
+    });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+
+  // The full copy covers everything the old append queue was holding.
+  await db.from('sheets_sync_queue').update({ synced_at: syncedAt }).is('synced_at', null);
+
+  return { ok: true, plants: plants.length, rows: txns.length, syncedAt };
+}
+
+/** Service-account JWT -> access token. No user consent, no interactive flow. */
+async function googleAccessToken(): Promise<string> {
+  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+  const key = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  if (!email || !key) throw new Error('Google service account is not configured (GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY)');
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64url(JSON.stringify({
+    iss: email,
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600,
+  }));
+
+  const pem = key.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const cryptoKey = await crypto.subtle.importKey(
+    'pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5', cryptoKey, new TextEncoder().encode(`${header}.${claim}`),
+  );
+  const jwt = `${header}.${claim}.${b64urlBytes(new Uint8Array(signature))}`;
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt,
+    }),
+  });
+  if (!res.ok) throw new Error(`Google sign-in for the service account failed: ${res.status}`);
+  return (await res.json()).access_token as string;
+}
+
+/** Sheet titles cannot contain [ ] : * ? / \ and are at most 100 characters. */
+function sheetTitle(s: string) {
+  return s.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 100) || 'Plant';
+}
+/** A1 notation needs the title in single quotes, with quotes doubled. */
+function quote(title: string) {
+  return `'${title.replace(/'/g, "''")}'`;
+}
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function round3(n: number) {
+  return Math.round(n * 1000) / 1000;
+}
+function istTime(iso: string) {
+  return new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().replace('T', ' ').slice(0, 16);
+}
+function b64url(s: string) {
+  return b64urlBytes(new TextEncoder().encode(s));
+}
+function b64urlBytes(bytes: Uint8Array) {
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}

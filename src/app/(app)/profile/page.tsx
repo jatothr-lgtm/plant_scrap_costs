@@ -1,6 +1,6 @@
 // Per-user data behind auth: never prerender this route.
 
-import { createClient } from '@/lib/supabase/server';
+import { getCurrentUser, getCurrentProfile } from '@/lib/supabase/server';
 import { loadPlantAccess } from '@/lib/queries';
 import { signOut } from '@/lib/actions';
 import { Badge, Button, Card, CardBody, CardHeader } from '@/components/ui';
@@ -14,11 +14,9 @@ const STATE = {
 } as const;
 
 export default async function ProfilePage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase
-    .from('profiles').select('full_name, email, role, status, created_at').eq('id', user!.id).single();
-  const { plants, access } = await loadPlantAccess();
+  const [user, profile, { plants, access }] = await Promise.all([
+    getCurrentUser(), getCurrentProfile(), loadPlantAccess(),
+  ]);
 
   const rows: [string, React.ReactNode][] = [
     ['Name', profile?.full_name],
