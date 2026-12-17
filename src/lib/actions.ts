@@ -145,12 +145,7 @@ export async function decideTransaction(raw: Record<string, unknown>): Promise<A
       .or(`id.eq.${transaction_id},bill_id.eq.${transaction_id}`)
       .eq('status', 'submitted');
 
-    if (error) {
-      if (error.message.includes('approver_not_creator')) {
-        return { ok: false, error: 'You cannot approve an entry you created yourself. Escalate to an Admin.' };
-      }
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
 
     revalidatePath('/approvals'); revalidatePath('/dashboard');
     return { ok: true, message: `Entry ${decision}.` };

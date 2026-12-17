@@ -24,7 +24,7 @@ export type SheetSyncResult =
 const HEADER = [
   'Date', 'Type', 'Category', 'Item', 'Quantity', 'Rate', 'Amount',
   'Running balance', 'Status', 'Purchase for', 'Buyer / Party', 'Vendor',
-  'Payment mode', 'Invoice', 'PO override', 'Override reason',
+  'Payment mode', 'Invoice', 'Invoice link', 'PO override', 'Override reason',
   'Entered by', 'Approved by', 'Approved at', 'Rejection reason', 'Notes',
   'Legacy', 'Bill ID', 'Entry ID',
 ];
@@ -56,7 +56,7 @@ type BuiltTabs =
  * first, then one tab per active plant. `key` is "summary" or the plant code
  * in lower case (used by the CSV export link).
  */
-export async function buildLedgerTabs(): Promise<BuiltTabs> {
+export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;   // server only, never bundled
   if (!url || !serviceKey) return { ok: false, error: 'Supabase service credentials are not configured' };
@@ -86,13 +86,18 @@ export async function buildLedgerTabs(): Promise<BuiltTabs> {
     if (!data || data.length < 1000) break;
   }
 
-  const withInvoice = new Set<string>();
+  // transaction id -> its invoice's id (the first one, if re-captured)
+  const invoiceOf = new Map<string, string>();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('invoices').select('transaction_id').range(from, from + 999);
+    const { data, error } = await db.from('invoices').select('id, transaction_id')
+      .order('created_at').range(from, from + 999);
     if (error) return { ok: false, error: error.message };
-    (data ?? []).forEach((r) => withInvoice.add(r.transaction_id));
+    (data ?? []).forEach((r) => {
+      if (!invoiceOf.has(r.transaction_id)) invoiceOf.set(r.transaction_id, r.id);
+    });
     if (!data || data.length < 1000) break;
   }
+  const site = appOrigin(origin);
 
   const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email || '']));
   const name = (id: string | null) => (id ? who.get(id) ?? '' : '');
@@ -115,9 +120,14 @@ export async function buildLedgerTabs(): Promise<BuiltTabs> {
       if (t.status === 'approved' && (t.payment_mode ?? 'cash') !== 'credit') {
         running += t.ledger_side === 'credit' ? Number(t.amount) : -Number(t.amount);
       }
-      const invoice = withInvoice.has(t.id) ? 'Yes'
-        : t.bill_id && withInvoice.has(t.bill_id) ? 'Yes (on bill)'
+      // A bill's invoice hangs off its lead line; every line links to it.
+      const ownInvoice = invoiceOf.get(t.id);
+      const billInvoice = t.bill_id ? invoiceOf.get(t.bill_id) : undefined;
+      const invoice = ownInvoice ? 'Yes' : billInvoice ? 'Yes (on bill)'
         : t.legacy ? 'Legacy' : 'No';
+      const invoiceId = ownInvoice ?? billInvoice;
+      // Opens through the app, which checks sign-in and plant access.
+      const invoiceLink = invoiceId && site ? `${site}/invoice/${invoiceId}` : '';
       return [
         t.txn_date,
         t.ledger_side === 'credit' ? 'Scrap sale' : 'Expense',
@@ -133,6 +143,7 @@ export async function buildLedgerTabs(): Promise<BuiltTabs> {
         t.vendor_name ?? '',
         t.payment_mode ? cap(t.payment_mode) : '',
         invoice,
+        invoiceLink,
         t.po_override ? 'Yes' : '',
         t.po_override_reason ?? '',
         name(t.created_by),
@@ -160,6 +171,19 @@ export async function buildLedgerTabs(): Promise<BuiltTabs> {
 }
 
 /** Write the ledger into GOOGLE_SHEET_ID with the service account (nightly job). */
+/**
+ * The app's public address, for links written into the sheet: the request's
+ * own origin when there is one, else the configured site URL, else Vercel's
+ * production domain.
+ */
+function appOrigin(origin?: string): string {
+  const raw = origin
+    || process.env.NEXT_PUBLIC_SITE_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '');
+  return raw.replace(/\/+$/, '');
+}
+
 export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   if (!spreadsheetId) return { ok: false, error: 'GOOGLE_SHEET_ID is not configured' };

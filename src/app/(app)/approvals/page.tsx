@@ -21,7 +21,7 @@ export default async function ApprovalsPage() {
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Approvals</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Submitted entries do not affect the cash balance until approved.
-          You cannot approve an entry you created yourself.
+          Admins and Plant Heads can approve any entry, including their own.
         </p>
       </div>
       <ApprovalList rows={(data ?? []) as unknown as Transaction[]}

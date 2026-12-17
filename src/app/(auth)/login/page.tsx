@@ -19,6 +19,13 @@ export default function LoginPage() {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) { setError(error.message); setBusy(false); return; }
+    // Back to a deep link (e.g. an invoice from the Google Sheet) if there was
+    // one; only same-site paths, never another origin.
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+      window.location.assign(next);
+      return;
+    }
     router.replace('/dashboard');
   }
 
