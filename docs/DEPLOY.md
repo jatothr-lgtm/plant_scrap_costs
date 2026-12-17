@@ -1,183 +1,186 @@
-# Deploy — Supabase, then Vercel
+# Deploy — Scrap Ledger
 
-Do these in order. Supabase first: Vercel needs its keys.
+The database is already live. What remains is the Vercel side and a few
+dashboard settings. Allow about 20 minutes.
+
+| Piece | State |
+|---|---|
+| Supabase project `scrap-ledger` (ref `prrhmlrxbuuobfasbpzz`, Mumbai) | **Done**: every migration in `supabase/migrations/` applied, Kundli reconciled to 176,085.055 |
+| Vercel project | To do: import the GitHub repo, set env vars (Part B) |
+| Auth redirect URLs | To do after the first deploy (Part C) |
+| First admin account | To do (Part D) |
 
 ---
 
-# Part A — Supabase (about 15 minutes)
+## Part A — Supabase (already done; for reference and for a new environment)
 
-## A1. Create the project
-
-1. [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**
-2. Name `scrap-expense-tracker`
-3. Region **South Asia (Mumbai)** — closest to the plants, lowest latency
-4. Generate a database password and **save it in a password manager**. You cannot retrieve it later.
-5. Wait ~2 minutes while it provisions.
-
-## A2. Copy the three keys
-
-**Project Settings → API**:
-
-| Key | Where it goes | Secret? |
-|---|---|---|
-| Project URL | `NEXT_PUBLIC_SUPABASE_URL` | No |
-| `anon` `public` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No — safe in the browser, RLS protects the data |
-| `service_role` | `SUPABASE_SERVICE_ROLE_KEY` | **Yes — server only, never in the browser** |
-
-## A3. Run the migrations
-
-Easiest route, no CLI needed — **SQL Editor → New query**. Paste and run each file **in this order**:
-
-1. `supabase/migrations/20260101000000_init_schema.sql` — 12 tables
-2. `supabase/migrations/20260101000100_triggers.sql` — the business rules
-3. `supabase/migrations/20260101000200_rls.sql` — row level security
-4. `supabase/migrations/20260101000300_storage.sql` — the private invoice bucket
-5. `supabase/migrations/20260101000400_seed_master.sql` — 6 plants, 27 categories, 490 items
-
-Order matters: each depends on the one before.
-
-**Or with the CLI:**
+To rebuild the database in a fresh project, apply the migrations **in filename
+order**, either in the SQL Editor or with the CLI:
 
 ```bash
-npx supabase link --project-ref <your-project-ref>
+npx supabase link --project-ref <project-ref>
 ```
 
 ```bash
 npx supabase db push
 ```
 
-## A4. Confirm the seed loaded
-
-SQL Editor:
+Then confirm:
 
 ```sql
-select (select count(*) from plants)      as plants,
-       (select count(*) from categories)  as categories,
-       (select count(*) from items)       as items,
-       (select count(*) from item_variants) as variants;
+select (select count(*) from plants)        as plants,      -- 6
+       (select count(*) from categories)    as categories,  -- 28
+       (select count(*) from items)         as items,       -- 491
+       (select count(*) from item_variants) as variants,    -- 539
+       (select balance from plant_balances where code = 'KUNDLI') as kundli; -- 176085.055
 ```
 
-Expect exactly: **6, 27, 490, 539**. Anything else means a migration did not finish — re-run it.
+The Kundli migration refuses to finish unless that balance is exact.
 
-## A5. Create your admin account
+### Keys to copy (Project Settings → API)
 
-Sign up through the app once it is running, then promote yourself. **This is the only account created by hand**; everyone else goes through the approval queue:
+| Supabase key | Env var | Secret? |
+|---|---|---|
+| Project URL | `NEXT_PUBLIC_SUPABASE_URL` | No |
+| `anon` / publishable key | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No: RLS protects the data |
+| `service_role` key | `SUPABASE_SERVICE_ROLE_KEY` | **Yes: server only** |
+
+---
+
+## Part B — Vercel
+
+### B1. Import the repository
+
+[vercel.com/new](https://vercel.com/new) → import `jatothr-lgtm/plant_scrap_costs`.
+The framework is detected as Next.js; keep the defaults (build `npm run build`,
+Node 20 or newer). `vercel.json` already pins the functions to **Mumbai
+(`bom1`)**, next to the database, and declares the two scheduled jobs.
+
+### B2. Environment variables
+
+Project → Settings → Environment Variables. `.env.example` lists them all.
+
+| Variable | Value | Environments | Required |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://prrhmlrxbuuobfasbpzz.supabase.co` | All | Yes |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key | All | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key | Production | Yes |
+| `CRON_SECRET` | a random string, 32+ characters | Production | Yes, for the scheduled jobs |
+| `OCR_API_KEY` | Anthropic API key | Production | No: without it entries use the manual path |
+| `GOOGLE_SHEET_ID` | target spreadsheet id | Production | Only for the Sheets push |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | service account email | Production | Only for the Sheets push |
+| `GOOGLE_PRIVATE_KEY` | its private key, `\n` kept as written | Production | Only for the Sheets push |
+| `SYNC_SECRET` | random string | Production | Only for a non-Vercel scheduler |
+
+A random secret:
+
+```bash
+openssl rand -hex 32
+```
+
+The build itself needs only the two `NEXT_PUBLIC_*` values.
+
+### B3. Deploy
+
+Merging to `main` deploys to production once the repo is connected. Pull
+requests get preview deployments.
+
+### B4. Scheduled jobs
+
+`vercel.json` registers two daily jobs (they fit the Hobby plan's once-a-day limit):
+
+| Job | Path | When (IST) |
+|---|---|---|
+| Push approved rows to Google Sheets | `/api/sheets/sync` | 00:00 |
+| Purge drafts with no proof after 24 h | `/api/cron/purge-drafts` | 00:30 |
+
+Vercel calls them with `Authorization: Bearer $CRON_SECRET`; anything else gets
+401. On a Pro plan the Sheets push can run more often: change its `schedule`, for
+example `*/10 * * * *`.
+
+Check a job by hand:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/purge-drafts
+```
+
+---
+
+## Part C — Point Supabase Auth at the deployed URL
+
+Supabase → Authentication → URL Configuration:
+
+- **Site URL**: the production URL
+- **Redirect URLs**: add `https://<your-domain>/**` and, for previews, `https://*-<team>.vercel.app/**`
+
+Skipping this is the most common first-deploy failure: sign-in ends on a
+redirect mismatch.
+
+While there, Authentication → Settings → turn on **leaked password protection**
+(the last open item from the security advisor).
+
+---
+
+## Part D — First admin
+
+Register through the app (**Request access**). The account starts `pending`.
+Then, once, in the SQL Editor:
 
 ```sql
 update profiles
 set role = 'admin', status = 'active', approved_at = now()
-where email = 'jatoth.r@farmley.com';
-```
+where email = '<your-email>';
 
-Then give yourself every plant:
-
-```sql
 insert into user_plants (user_id, plant_id)
 select p.id, pl.id from profiles p cross join plants pl
-where p.email = 'jatoth.r@farmley.com'
+where p.email = '<your-email>'
 on conflict do nothing;
 ```
 
-## A6. Approve the seeded items
-
-Items ship uncategorised-by-approval so nothing is usable before a human signs off. Once the Plant
-Heads have reviewed the categorisation workbook:
-
-```sql
-update items set approved_by = (select id from profiles where role = 'admin' limit 1)
-where approved_by is null;
-```
+Everyone after that registers the same way and is approved from **Admin → Users**.
 
 ---
 
-# Part B — Vercel (about 5 minutes)
+## Part E — Smoke test after deploy
 
-The project already exists: **`scrap-expense-tracker`**, id `prj_9BBPHlnhgOt8zdHOSvMUXTWiF10J`,
-team `jatothr-lgtms-projects`.
+1. Sign in: the dashboard shows six plants, with Kundli at ₹1,76,085.06 and the rest at zero.
+2. Record an expense for **Workers Tea**, attach a receipt photo, submit. It appears in Approvals.
+3. Start an expense for a spare part (for example **Bearing**). Submission is refused with the
+   Purchase Order message.
+4. Try to approve your own entry: refused. Approve it from a second Plant Head or Admin account.
+5. Admin → Reports opens and lists the 3 Kundli legacy exceptions.
 
-## B1. Replace the placeholder environment variables
+---
 
-**Project → Settings → Environment Variables.** Two already exist with placeholder values — edit, do
-not duplicate:
+## Continuous integration
 
-| Variable | Value | Environments |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | your Project URL | All |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your `anon` key | All |
-| `SUPABASE_SERVICE_ROLE_KEY` | your `service_role` key | **Production only** |
-| `OCR_API_KEY` | an Anthropic API key | **Production only** |
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
 
-Leave `OCR_API_KEY` out and everything still works — invoices simply take the manual-entry path
-(FR-4.1) instead of being read automatically.
+- **Lint, typecheck, build** of the app.
+- **Database rule tests**: a Postgres 16 service, every migration applied, the
+  77-assertion suite in `supabase/test/01_rules_test.sql`.
 
-## B2. Deploy
-
-**If the GitHub repo is connected** (Settings → Git), push to `main` and it deploys itself.
-
-**Otherwise**, from the repo:
+Run the same checks locally:
 
 ```bash
-npx vercel link --project scrap-expense-tracker
+npm run lint && npm run typecheck && npm run build
 ```
 
 ```bash
-npx vercel --prod
+npm run test:db    # needs a local Postgres; set PGHOST / PGPORT / PGUSER
 ```
 
-## B3. Point Supabase at the deployed URL
-
-**Supabase → Authentication → URL Configuration**:
-
-- **Site URL**: your production URL
-- **Redirect URLs**: add `https://<your-url>/**`
-
-Skip this and sign-in fails with a redirect mismatch. It is the most common first-deploy problem.
-
-## B4. Leave Vercel Auth on
-
-The project was created with Vercel Auth enabled, so deployment URLs need a Vercel login. For plant
-financial data that is the right default. Turn it off only when you attach a real domain and are
-relying on the app's own authentication.
-
 ---
 
-# Part C — First run
-
-1. Open the production URL → you land on `/login`
-2. **Request access**, fill the form → your account is created `pending`
-3. Run the A5 SQL to make yourself admin
-4. Sign in → the dashboard shows six plants, all at zero
-5. Record one real expense end to end:
-   - Pick **Workers Tea** → category fills in, badge reads `CASH ALLOWED`
-   - Enter an amount and what it was for
-   - Save the draft → capture a photo of a real receipt
-   - Submit → it goes to Approvals
-6. **Test the PO gate**: start another expense and pick **Bearing**. Submission must be refused with
-   the Purchase Order message. If it is not, something is wrong — stop and check the triggers ran.
-7. Approve the first entry from a second account. Your own account cannot approve it — that is the
-   `approver_not_creator` constraint doing its job.
-
----
-
-# Part D — Still to build
-
-| Item | Notes |
-|---|---|
-| Google Sheets sync | Spec in SETUP.md Part 4. One-way push, service account. |
-| Kundli history migration | 808 rows, `legacy = true`, must reconcile to 176,085.055 |
-| Override notifications | Rows are written to `notifications`; nothing sends them yet |
-| Offline queueing | Entry works online only today |
-
----
-
-# Troubleshooting
+## Troubleshooting
 
 | Symptom | Cause |
 |---|---|
-| Sign-in redirects to a blank page | B3 not done — redirect URL missing |
-| "Proof of payment is required" on submit | Working as designed. Attach the invoice first. |
-| "This item is awaiting categorisation" | A6 not run |
-| Item dropdown is empty | Seed migration did not run, or A6 not run |
-| Dashboard shows no plants | Your user has no rows in `user_plants` — run A5 |
-| OCR never completes | `OCR_API_KEY` missing. Entries fall back to manual, which is intended. |
-| Build fails on Vercel | Env vars missing — the build needs `NEXT_PUBLIC_*` present |
+| Sign-in loops or ends on a blank page | Part C not done |
+| Build fails on Vercel | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` missing |
+| Scheduled job returns 401 | `CRON_SECRET` not set in Production |
+| Scheduled job returns 500 "service credentials" | `SUPABASE_SERVICE_ROLE_KEY` not set |
+| Sheets push returns "GOOGLE_SHEET_ID is not configured" | Sheets variables missing; rows stay queued, nothing is lost |
+| Dashboard shows no plants | Your user has no `user_plants` rows (Part D) |
+| "Proof of payment is required" | Working as designed: attach the invoice first |
+| OCR never fills the form | `OCR_API_KEY` missing; manual entry is the intended fallback |

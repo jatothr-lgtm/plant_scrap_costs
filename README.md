@@ -100,9 +100,13 @@ key and service-role key from the Supabase dashboard (Project Settings → API),
 npm install && npm run dev
 ```
 
-## Still to configure
+## Deploying
 
-- OCR provider key and Google Sheets service account (`.env.example` lists every variable)
-- A scheduler calling `purge_stale_drafts()` and `POST /api/sheets/sync` (with `SYNC_SECRET`)
-- Override notification delivery (rows are written to `notifications`; nothing sends them yet)
-- Leaked-password protection in Supabase Auth settings
+Deployment-ready for Vercel: `vercel.json` pins the functions to Mumbai and schedules the two
+daily jobs (Sheets push, stale-draft purge); CI in `.github/workflows/ci.yml` runs lint,
+typecheck, build and the database rule suite on every pull request. Step by step:
+**`docs/DEPLOY.md`**: import the repo in Vercel, set the env vars from `.env.example`, add the
+deployed URL to Supabase Auth, create the first admin.
+
+Not yet built: delivery of override notifications (rows are written to `notifications`; nothing
+sends them yet).

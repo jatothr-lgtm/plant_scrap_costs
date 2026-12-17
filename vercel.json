@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["bom1"],
+  "crons": [
+    { "path": "/api/sheets/sync", "schedule": "30 18 * * *" },
+    { "path": "/api/cron/purge-drafts", "schedule": "0 19 * * *" }
+  ]
+}

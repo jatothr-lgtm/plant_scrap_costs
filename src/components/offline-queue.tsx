@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { CloudOff, RefreshCw, TriangleAlert, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { createDraft, attachInvoice, submitTransaction } from '@/lib/actions';
@@ -12,9 +12,18 @@ import { Alert, Button } from '@/components/ui';
  * Shows what is still waiting to reach the server, and replays it when the
  * device comes back. Mounted in the app shell so it is visible from any screen.
  */
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+}
+
 export function OfflineQueue() {
   const [queue, setQueue] = useState<QueuedEntry[]>([]);
-  const [online, setOnline] = useState(true);
+  const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
   const [busy, setBusy] = useState(false);
   const [sentJustNow, setSentJustNow] = useState(0);
 
@@ -33,16 +42,13 @@ export function OfflineQueue() {
   }, [busy, refresh]);
 
   useEffect(() => {
-    setOnline(isOnline());
-    void refresh();
-    const up = () => { setOnline(true); void sync(); };
-    const down = () => setOnline(false);
+    const first = setTimeout(() => { void refresh(); }, 0);
+    const up = () => { void sync(); };
     window.addEventListener('online', up);
-    window.addEventListener('offline', down);
     const t = setInterval(() => { void refresh(); }, 15_000);
     return () => {
       window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
+      clearTimeout(first);
       clearInterval(t);
     };
   }, [refresh, sync]);

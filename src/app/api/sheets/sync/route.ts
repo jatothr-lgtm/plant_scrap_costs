@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient as createServiceClient } from '@supabase/supabase-js';
+import { isScheduler } from '@/lib/cron-auth';
 
 /**
  * Google Sheets push (Decision 4) — ONE WAY ONLY, app -> Sheets.
@@ -10,9 +11,9 @@ import { createClient as createServiceClient } from '@supabase/supabase-js';
  *
  * Approved transactions are queued by a database trigger into
  * sheets_sync_queue, so a Sheets outage can never block an entry. This endpoint
- * drains the queue; point a cron at it (Vercel Cron, every 10 minutes).
- *
- *   POST /api/sheets/sync   Authorization: Bearer $SYNC_SECRET
+ * drains the queue. Vercel Cron calls it (vercel.json) with GET and
+ * `Authorization: Bearer $CRON_SECRET`; any other scheduler can POST with
+ * `Authorization: Bearer $SYNC_SECRET`.
  *
  * One tab per plant, appended in the order the rows were approved.
  */
@@ -23,9 +24,16 @@ const SHEET_HEADER = [
   'Purchase For', 'Buyer / Party', 'Vendor', 'Payment Mode', 'PO Override', 'Legacy',
 ];
 
+export async function GET(req: Request) {
+  return sync(req);
+}
+
 export async function POST(req: Request) {
-  const secret = process.env.SYNC_SECRET;
-  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
+  return sync(req);
+}
+
+async function sync(req: Request) {
+  if (!isScheduler(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
