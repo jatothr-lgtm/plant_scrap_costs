@@ -31,7 +31,9 @@ export async function sendBill(b: BillToSend): Promise<SendResult> {
 
   const supabase = createClient();
   const path = invoicePath(b.plantCode, b.id, b.imageExt, b.imageHash);
-  const { error: upErr } = await supabase.storage.from('invoices').upload(path, b.image);
+  const { error: upErr } = await supabase.storage.from('invoices').upload(path, b.image, {
+    contentType: b.image.type || 'application/octet-stream',
+  });
   if (upErr && !/exists|duplicate/i.test(upErr.message)) {
     return { ok: false, error: upErr.message, stage: 'invoice' };
   }

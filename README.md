@@ -28,6 +28,7 @@ frontend cannot bypass them.
 | A plant is seen only after an Admin approves the user's first request for it | `plant_access_requests` · `trg_access_decided` |
 | An item awaiting categorisation cannot be used | `trg_sync_category` |
 | The same invoice image cannot be reused | `unique (image_hash)` |
+| Any file type (photo, HEIC, PDF, Excel…) up to 25 MB is stored as proof, in a private folder per plant; unreadable files go to the approver unverified | `storage.objects` policies |
 | The same invoice number from one vendor cannot be paid twice | `unique (vendor_gstin, invoice_number)` |
 | Each plant sees only its own data | RLS on every table |
 

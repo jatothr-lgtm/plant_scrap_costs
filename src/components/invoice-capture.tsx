@@ -5,11 +5,26 @@ import { Camera, CheckCircle2, FileText, Loader2, Upload } from 'lucide-react';
 import { hashFile, assessImage } from '@/lib/utils';
 import { Alert, Button, Label } from '@/components/ui';
 
+const MAX_BYTES = 25 * 1024 * 1024;   // matches the storage bucket's limit
+
+/** Photos the browser can show and measure; everything else gets a file icon. */
+function isPreviewable(f: File) {
+  return /^image\/(jpeg|png|webp|gif|bmp|avif)$/.test(f.type);
+}
+
+/** A safe, short file extension for the storage path, whatever the file is. */
+function fileExt(f: File) {
+  const fromName = f.name.includes('.') ? f.name.split('.').pop()!.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  if (fromName && fromName.length <= 8) return fromName;
+  const fromType = f.type.split('/')[1]?.replace(/[^a-z0-9]/g, '').slice(0, 8);
+  return fromType || 'bin';
+}
+
 export interface PickedInvoice {
   file: File;
   hash: string;
   ext: string;
-  preview: string | null;   // object URL for images; null for a PDF
+  preview: string | null;   // object URL for photos; null for PDFs and other files
   tip: string | null;       // photo-quality advice, never a block
 }
 
@@ -26,21 +41,30 @@ export function InvoiceCapture({ value, onChange, disabled }: {
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function pick(file: File) {
+    setError(null);
+    if (file.size > MAX_BYTES) {
+      setError(`This file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 25 MB — send a smaller copy or a photo of the invoice.`);
+      return;
+    }
+    if (file.size === 0) { setError('This file is empty. Pick the invoice again.'); return; }
     setChecking(true);
     try {
+      // Photo-quality advice only — any file is accepted and stored as proof.
       let tip: string | null = null;
-      if (file.type.startsWith('image/')) {
+      if (isPreviewable(file)) {
         const q = await assessImage(file).catch(() => null);
         if (q && !q.ok && q.reason) tip = q.reason.replace(/Take it again|retake it|Retake it/g, 'a clearer shot helps');
       }
       const hash = await hashFile(file);
-      const ext = file.name.split('.').pop()?.toLowerCase() || (file.type === 'application/pdf' ? 'pdf' : 'jpg');
       onChange({
-        file, hash, ext, tip,
-        preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+        file, hash, ext: fileExt(file), tip,
+        preview: isPreviewable(file) ? URL.createObjectURL(file) : null,
       });
+    } catch {
+      setError('This file could not be opened. Try another copy of the invoice.');
     } finally { setChecking(false); }
   }
 
@@ -57,11 +81,11 @@ export function InvoiceCapture({ value, onChange, disabled }: {
       </Label>
 
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
-      <input ref={uploadRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={onPick} />
+      <input ref={uploadRef} type="file" className="hidden" onChange={onPick} />
 
       {checking ? (
         <div className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 py-10 text-sm text-brand-800 dark:text-brand-200">
-          <Loader2 className="h-4 w-4 animate-spin" /> Reading the image…
+          <Loader2 className="h-4 w-4 animate-spin" /> Preparing the file…
         </div>
       ) : value ? (
         <div className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-3 dark:border-brand-800 dark:bg-brand-900/30">
@@ -81,7 +105,7 @@ export function InvoiceCapture({ value, onChange, disabled }: {
         <div className="grid grid-cols-2 gap-3">
           {[
             { ref: cameraRef, Icon: Camera, title: 'Take photo', sub: 'Use the camera' },
-            { ref: uploadRef, Icon: Upload, title: 'Upload', sub: 'Image or PDF' },
+            { ref: uploadRef, Icon: Upload, title: 'Upload', sub: 'Photo, PDF or any file' },
           ].map(({ ref, Icon, title, sub }) => (
             <button key={title} type="button" disabled={disabled} onClick={() => ref.current?.click()}
                     className="group flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-neutral-300 px-3 py-6 text-center transition hover:border-brand-500 hover:bg-brand-50/50 disabled:opacity-50 sm:py-8 dark:border-neutral-700 dark:hover:bg-brand-900/20">
@@ -95,10 +119,11 @@ export function InvoiceCapture({ value, onChange, disabled }: {
         </div>
       )}
 
+      {error && <Alert tone="red">{error}</Alert>}
       {value?.tip && <Alert tone="amber">Tip: {value.tip}</Alert>}
 
       <p className="text-xs text-neutral-500">
-        One invoice covers every item on this entry. It is required for scrap sales and expenses alike.
+        One invoice covers every item on this entry, required for scrap sales and expenses alike. JPG, PNG, HEIC, PDF or any other file up to 25 MB is kept as proof, even if the amount cannot be read from it.
       </p>
     </div>
   );

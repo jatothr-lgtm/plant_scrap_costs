@@ -28,3 +28,8 @@ create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
+
+-- Supabase ships storage.objects with RLS on and granted to authenticated
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant select, insert on storage.objects to authenticated;

@@ -867,6 +867,39 @@ begin
     'Raise a Purchase Order');
 end $$;
 
+-- ===========================================================================
+-- 30  Invoice storage: an operator can upload into their own plant's folder
+--     (regression: the policy once compared the plant code with plants.name
+--     and refused every upload), never into another plant's, and any file type
+-- ===========================================================================
+select _t.truth('30  the invoice bucket accepts any file type',
+  (select allowed_mime_types is null from storage.buckets where id = 'invoices'));
+
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000004';
+select _t.ok('30a a Kundli operator can upload an invoice to KUNDLI/',
+  $$insert into storage.objects (bucket_id, name)
+    values ('invoices', 'KUNDLI/2026/12/aaaa-111.jpg')$$);
+select _t.ok('30b a PDF or any other file type uploads too',
+  $$insert into storage.objects (bucket_id, name)
+    values ('invoices', 'KUNDLI/2026/12/aaaa-222.pdf'),
+           ('invoices', 'KUNDLI/2026/12/aaaa-333.xlsx')$$);
+select _t.blocked('30c a Kundli operator cannot upload into INDORE/',
+  $$insert into storage.objects (bucket_id, name)
+    values ('invoices', 'INDORE/2026/12/aaaa-444.jpg')$$, 'row-level security');
+select _t.eq('30d and reads back only their own plant''s files',
+  (select count(*)::int from storage.objects where name like 'KUNDLI/%'), 3);
+reset role;
+reset request.jwt.claim.sub;
+
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000003';
+select _t.ok('30e an Admin can upload to any plant',
+  $$insert into storage.objects (bucket_id, name)
+    values ('invoices', 'INDORE/2026/12/aaaa-555.heic')$$);
+reset role;
+reset request.jwt.claim.sub;
+
 -- ============================== results ===================================
 \echo ''
 select lpad(seq::text,3) || '  ' || rpad(label, 68, ' ') || '  ' || outcome as "RESULT"

@@ -154,6 +154,16 @@ async function extractFields(base64: string, mime: string): Promise<Extracted> {
   const apiKey = process.env.OCR_API_KEY;
   if (!apiKey) throw new Error('OCR is not configured (OCR_API_KEY missing)');
 
+  // Any file can be stored as proof; only photos and PDFs can be read. Anything
+  // else (HEIC, Excel, Word...) is kept and goes to the approver unverified.
+  const READABLE_IMAGES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const source = mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: mime, data: base64 } }
+    : READABLE_IMAGES.includes(mime)
+      ? { type: 'image', source: { type: 'base64', media_type: mime, data: base64 } }
+      : null;
+  if (!source) throw new Error(`This file type (${mime || 'unknown'}) is stored but cannot be read automatically`);
+
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -167,7 +177,7 @@ async function extractFields(base64: string, mime: string): Promise<Extracted> {
       messages: [{
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: mime || 'image/jpeg', data: base64 } },
+          source,
           { type: 'text', text: PROMPT },
         ],
       }],
