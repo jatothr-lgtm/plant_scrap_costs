@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { CloudOff, RefreshCw, TriangleAlert, Check } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
-import { createDraft, attachInvoice, submitTransaction } from '@/lib/actions';
 import { flush, listQueue, remove, isOnline, type QueuedEntry } from '@/lib/offline';
-import { invoicePath } from '@/lib/utils';
+import { sendBill } from '@/lib/send-bill';
 import { Alert, Button } from '@/components/ui';
 
 /**
@@ -19,6 +17,11 @@ function subscribeOnline(onChange: () => void) {
     window.removeEventListener('online', onChange);
     window.removeEventListener('offline', onChange);
   };
+}
+
+function billTotal(payload: Record<string, unknown>) {
+  const lines = (payload.lines ?? []) as { amount?: unknown }[];
+  return lines.reduce((s, l) => s + (Number(l.amount) || 0), 0).toLocaleString('en-IN');
 }
 
 export function OfflineQueue() {
@@ -94,7 +97,7 @@ export function OfflineQueue() {
             <span>
               {c.error}
               <span className="mt-1 block text-xs">
-                {c.side === 'credit' ? 'Scrap sale' : 'Expense'} of ₹{String(c.payload.amount)} at {c.plantCode}.
+                {c.side === 'credit' ? 'Scrap sale' : 'Expense'} of ₹{billTotal(c.payload)} at {c.plantCode}.
                 It is still here — decide what to do with it rather than losing it.
               </span>
             </span>
@@ -111,34 +114,15 @@ export function OfflineQueue() {
   );
 }
 
-/** Replay one queued entry: draft -> image -> invoice row -> submit. */
+/** Replay one queued bill: lines -> image -> invoice row -> submit. */
 async function send(entry: QueuedEntry) {
-  const draft = await createDraft(entry.side, entry.payload, entry.id);
-  if (!draft.ok) return { ok: false as const, error: draft.error, conflict: draft.conflict };
-
-  if (entry.image && entry.imageHash) {
-    const supabase = createClient();
-    const path = invoicePath(entry.plantCode, entry.id, entry.imageExt ?? 'jpg');
-    const { error: upErr } = await supabase.storage
-      .from('invoices').upload(path, entry.image, { upsert: true });
-    if (upErr) return { ok: false as const, error: upErr.message };
-
-    const attached = await attachInvoice({
-      transaction_id: entry.id,
-      storage_path: path,
-      image_hash: entry.imageHash,
-      captured_at: new Date(entry.queuedAt).toISOString(),
-    });
-    // the duplicate-hash check runs server-side on sync, exactly as intended
-    if (!attached.ok && !attached.error.includes('already attached')) {
-      return { ok: false as const, error: attached.error, conflict: attached.conflict };
-    }
-    if (!attached.ok && attached.conflict) {
-      return { ok: false as const, error: attached.error, conflict: true };
-    }
+  if (!entry.image || !entry.imageHash) {
+    return { ok: false as const, error: 'This entry has no invoice image. Discard it and record it again.', conflict: true };
   }
-
-  const submitted = await submitTransaction(entry.id);
-  if (!submitted.ok) return { ok: false as const, error: submitted.error };
-  return { ok: true as const };
+  const res = await sendBill({
+    id: entry.id, side: entry.side, plantCode: entry.plantCode, payload: entry.payload,
+    image: entry.image, imageHash: entry.imageHash, imageExt: entry.imageExt ?? 'jpg',
+    capturedAt: entry.queuedAt,
+  });
+  return res.ok ? { ok: true as const } : { ok: false as const, error: res.error, conflict: res.conflict };
 }

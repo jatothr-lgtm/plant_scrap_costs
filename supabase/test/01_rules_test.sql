@@ -793,6 +793,80 @@ insert into auth.users (id, email, email_confirmed_at)
 select _t.eq('28b any other confirmed address stays data entry',
   (select role::text from profiles where id = 'aaaaaaaa-0000-0000-0000-0000000000ff'), 'data_entry');
 
+-- ===========================================================================
+-- 29  One bill, many lines: several items and categories under one invoice
+-- ===========================================================================
+do $$
+declare lead uuid; l2 uuid; l3 uuid; other uuid;
+begin
+  -- a lead line and two more lines from different categories
+  lead := _t.draft('debit', (select item_cash from _t.ref), 300);
+  update transactions set bill_id = lead where id = lead;
+  insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id, amount,
+                            purchase_for, payment_mode, created_by, status, bill_id)
+  values ((select plant from _t.ref), 'debit', date '2026-12-01', (select item_asset from _t.ref),
+          '00000000-0000-0000-0000-000000000000', 700, 'Shop floor consumable', 'cash',
+          (select op from _t.ref), 'draft', lead)
+  returning id into l2;
+  perform _t.truth('29  a bill can hold lines from different categories',
+    (select count(distinct category_id) = 2 from transactions where bill_id = lead));
+
+  perform _t.blocked('29a no line of a bill can be submitted before its invoice exists',
+    format('update transactions set status = ''submitted'' where id = %L', l2),
+    'Proof of payment is required');
+
+  perform _t.blocked('29b a line must share the plant of its bill',
+    format('insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id, amount,
+                                      purchase_for, created_by, bill_id)
+            values (%L, ''debit'', date ''2026-12-01'', %L, ''00000000-0000-0000-0000-000000000000'',
+                    50, ''Something'', %L, %L)',
+           (select kundli from _t.ref), (select item_cash from _t.ref), (select op from _t.ref), lead),
+    'same plant, side, date and author');
+
+  perform _t.blocked('29c a line must share the date of its bill',
+    format('insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id, amount,
+                                      purchase_for, created_by, bill_id)
+            values (%L, ''debit'', date ''2026-11-30'', %L, ''00000000-0000-0000-0000-000000000000'',
+                    50, ''Something'', %L, %L)',
+           (select plant from _t.ref), (select item_cash from _t.ref), (select op from _t.ref), lead),
+    'same plant, side, date and author');
+
+  -- the OCR check compares the invoice with the bill total (300 + 700 = 1000)
+  perform _t.ok('29d an invoice matching the bill total is accepted',
+    format('insert into invoices (transaction_id, storage_path, image_hash, grand_total,
+                                  ocr_status, ocr_verified)
+            values (%L, ''INDORE/2026/12/bill.jpg'', ''hash-bill-1'', 1000, ''done'', true)', lead));
+  perform _t.truth('29e and is marked as matching',
+    (select amount_matches from invoices where image_hash = 'hash-bill-1'));
+
+  perform _t.ok('29f with the invoice on the bill, every line can be submitted',
+    format('update transactions set status = ''submitted'' where bill_id = %L', lead));
+
+  -- an invoice that matches only one line of a bill is refused
+  other := _t.draft('debit', (select item_cash from _t.ref), 200);
+  update transactions set bill_id = other where id = other;
+  insert into transactions (plant_id, ledger_side, txn_date, item_id, category_id, amount,
+                            purchase_for, payment_mode, created_by, status, bill_id)
+  values ((select plant from _t.ref), 'debit', date '2026-12-01', (select item_cash from _t.ref),
+          '00000000-0000-0000-0000-000000000000', 1800, 'Shop floor consumable', 'cash',
+          (select op from _t.ref), 'draft', other)
+  returning id into l3;
+  perform _t.blocked('29g an invoice for only part of the bill is refused',
+    format('insert into invoices (transaction_id, storage_path, image_hash, grand_total)
+            values (%L, ''INDORE/2026/12/part.jpg'', ''hash-bill-2'', 200)', other),
+    'do not agree');
+
+  -- the PO gate still applies line by line inside a bill
+  perform _t.ok('29h the bill invoice goes on',
+    format('insert into invoices (transaction_id, storage_path, image_hash, grand_total,
+                                  ocr_status, ocr_verified)
+            values (%L, ''INDORE/2026/12/full.jpg'', ''hash-bill-3'', 2000, ''done'', true)', other));
+  update transactions set item_id = (select item_po from _t.ref) where id = l3;
+  perform _t.blocked('29i a PO-required line blocks its bill even with an invoice',
+    format('update transactions set status = ''submitted'' where bill_id = %L', other),
+    'Raise a Purchase Order');
+end $$;
+
 -- ============================== results ===================================
 \echo ''
 select lpad(seq::text,3) || '  ' || rpad(label, 68, ' ') || '  ' || outcome as "RESULT"

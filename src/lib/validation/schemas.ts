@@ -27,6 +27,34 @@ export const debitSchema = z.object({
   notes: z.string().trim().max(1000).optional(),
 });
 
+/**
+ * One bill: the header the invoice proves (plant, date, party, mode) and one
+ * or more lines, each its own item from the master — categories may differ.
+ */
+const line = z.object({
+  id: z.string().uuid(),
+  item_id: z.string().uuid('Select an item for every line'),
+  quantity: z.coerce.number().positive().optional(),
+  rate: z.coerce.number().positive().optional(),
+  amount: money,
+});
+const header = {
+  plant_id: z.string().uuid(),
+  txn_date: z.string().min(1, 'Date is required'),
+  payment_mode: z.enum(['cash', 'upi', 'card', 'credit', 'cheque']).default('cash'),
+  notes: z.string().trim().max(1000).optional(),
+  lines: z.array(line).min(1, 'Add at least one item').max(25, 'At most 25 items on one bill'),
+};
+export const creditBillSchema = z.object({
+  ...header,
+  buyer_party: z.string().trim().max(200).optional(),
+});
+export const debitBillSchema = z.object({
+  ...header,
+  purchase_for: z.string().trim().min(3, 'Say what this was purchased for'),
+  vendor_name: z.string().trim().max(200).optional(),
+});
+
 /** FR-5.1: an override is only valid with a substantive reason. */
 export const overrideSchema = z.object({
   transaction_id: z.string().uuid(),

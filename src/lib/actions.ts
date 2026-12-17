@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import {
-  creditSchema, debitSchema, overrideSchema, approveSchema,
+  creditBillSchema, debitBillSchema, overrideSchema, approveSchema,
 } from '@/lib/validation/schemas';
 
 export type ActionResult =
@@ -30,73 +30,69 @@ async function me() {
 }
 
 /**
- * Step 1 of FR-3: create the DRAFT only.
- * The invoice cannot exist before the transaction it points at, so the entry is
- * never submitted here — the client attaches the image, then calls submitTransaction.
+ * Step 1 of FR-3: create the bill as DRAFT lines only.
+ * The invoice cannot exist before the rows it proves, so nothing is submitted
+ * here — the client attaches the image to the bill, then calls submitTransaction.
+ *
+ * All lines go in one INSERT, so a bill is written whole or not at all. The ids
+ * come from the device: replaying an offline bill finds the lead already there
+ * and is a no-op instead of a second copy (section 10).
  */
 export async function createDraft(
   side: 'credit' | 'debit',
   raw: Record<string, unknown>,
-  /**
-   * The device may supply the row's UUID. An entry made offline is written with
-   * the id it was given on the phone, so replaying the queue twice cannot book
-   * the same expense twice (section 10).
-   */
-  clientId?: string,
 ): Promise<ActionResult> {
   try {
     const { supabase, profile } = await me();
     const parsed = side === 'credit'
-      ? creditSchema.safeParse(raw)
-      : debitSchema.safeParse(raw);
+      ? creditBillSchema.safeParse(raw)
+      : debitBillSchema.safeParse(raw);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
       return { ok: false, error: first.message, field: String(first.path[0]) };
     }
-    const v = parsed.data;
+    const { lines, ...head } = parsed.data;
+    const billId = lines[0].id;
 
-    const { data, error } = await supabase
-      .from('transactions')
-      .insert({
-        ...(clientId ? { id: clientId } : {}),
-        ...v,
-        ledger_side: side,
-        status: 'draft',
-        created_by: profile.id,
-        category_id: '00000000-0000-0000-0000-000000000000', // replaced by trg_sync_category
-      })
-      .select('id')
-      .single();
+    const rows = lines.map((l) => ({
+      ...head,
+      id: l.id,
+      item_id: l.item_id,
+      quantity: l.quantity ?? null,
+      rate: l.rate ?? null,
+      amount: l.amount,
+      bill_id: billId,
+      ledger_side: side,
+      status: 'draft',
+      created_by: profile.id,
+      category_id: '00000000-0000-0000-0000-000000000000', // replaced by trg_sync_category
+    }));
 
+    const { error } = await supabase.from('transactions').insert(rows);
     if (error) {
-      // A replayed offline entry: the row is already there, which is the point
-      // of the device-side id. Idempotent, not an error.
-      if (clientId && (error.code === '23505' || error.message.includes('duplicate key'))) {
-        return { ok: true, id: clientId, message: 'Already recorded.' };
+      if (error.code === '23505' || error.message.includes('duplicate key')) {
+        return { ok: true, id: billId, message: 'Already recorded.' };
       }
       throw new Error(error.message);
     }
-    return { ok: true, id: data.id };
+    return { ok: true, id: billId };
   } catch (e) { return toError(e); }
 }
 
 /**
- * Step 4 of FR-3. The database refuses this if no invoice is attached,
- * and the PO gate fires here too.
+ * Step 4 of FR-3: submit every line of the bill. The database refuses this if
+ * the bill has no invoice, and the PO gate fires per line. An override, when
+ * given, is recorded only on the lines that need it.
  */
 export async function submitTransaction(
-  transactionId: string,
-  override?: { reason: string },
+  billId: string,
+  override?: { reason: string; lineIds: string[] },
 ): Promise<ActionResult> {
   try {
     const { supabase, profile } = await me();
 
-    const patch: Record<string, unknown> = { status: 'submitted' };
-
-    if (override) {
-      const parsed = overrideSchema.safeParse({
-        transaction_id: transactionId, reason: override.reason,
-      });
+    if (override && override.lineIds.length) {
+      const parsed = overrideSchema.safeParse({ transaction_id: billId, reason: override.reason });
       if (!parsed.success) {
         return { ok: false, error: parsed.error.issues[0].message, field: 'reason' };
       }
@@ -106,14 +102,18 @@ export async function submitTransaction(
           error: 'Only a Plant Head or Admin can override the Purchase Order rule. Please escalate.',
         };
       }
-      patch.po_override = true;
-      patch.po_override_reason = parsed.data.reason;
-      patch.po_override_by = profile.id;
-      patch.po_override_at = new Date().toISOString();
+      const { error } = await supabase.from('transactions').update({
+        po_override: true,
+        po_override_reason: parsed.data.reason,
+        po_override_by: profile.id,
+        po_override_at: new Date().toISOString(),
+      }).eq('bill_id', billId).in('id', override.lineIds);
+      if (error) throw new Error(error.message);
     }
 
     const { error } = await supabase
-      .from('transactions').update(patch).eq('id', transactionId);
+      .from('transactions').update({ status: 'submitted' })
+      .or(`id.eq.${billId},bill_id.eq.${billId}`);
     if (error) throw new Error(error.message);
 
     revalidatePath('/credit'); revalidatePath('/debit'); revalidatePath('/dashboard');
@@ -139,7 +139,10 @@ export async function decideTransaction(raw: Record<string, unknown>): Promise<A
       approved_by: profile.id,
       approved_at: new Date().toISOString(),
       rejection_reason: decision === 'rejected' ? rejection_reason : null,
-    }).eq('id', transaction_id);
+    })
+      // one decision for the whole bill: every line was proven by the same invoice
+      .or(`id.eq.${transaction_id},bill_id.eq.${transaction_id}`)
+      .eq('status', 'submitted');
 
     if (error) {
       if (error.message.includes('approver_not_creator')) {

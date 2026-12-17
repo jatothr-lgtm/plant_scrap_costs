@@ -23,9 +23,14 @@ export async function POST(req: Request) {
     .from('invoices').select('id, transaction_id').eq('id', invoiceId).single();
   if (!invoice) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
 
-  const { data: txn } = await supabase
+  // The invoice proves the whole bill: compare it with the sum of its lines.
+  const { data: billRows } = await supabase
     .from('transactions')
-    .select('amount, ledger_side').eq('id', invoice.transaction_id).single();
+    .select('amount, ledger_side')
+    .or(`id.eq.${invoice.transaction_id},bill_id.eq.${invoice.transaction_id}`);
+  const txn = billRows?.length
+    ? { amount: billRows.reduce((s, r) => s + Number(r.amount), 0), ledger_side: billRows[0].ledger_side }
+    : null;
 
   const settings = await loadSettings();
 
