@@ -36,7 +36,7 @@ export function EntryForm({
   const [paymentMode, setPaymentMode] = useState('cash');
   const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
-  const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState('');
 
   // The row's UUID is made here, on the device, so a retry after a dropped
   // connection writes the same row instead of a second expense (section 10).
@@ -54,11 +54,15 @@ export function EntryForm({
   const rule = item?.categories?.payment_rule;
   const threshold = item ? thresholds[item.category_id] ?? 5000 : 5000;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return items.slice(0, 50);
-    return items.filter((i) => i.canonical_name.toLowerCase().includes(q)).slice(0, 50);
-  }, [items, search]);
+  // Categories that have at least one selectable item on this side.
+  const categories = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const i of items) if (i.categories) seen.set(i.category_id, i.categories.name);
+    return [...seen].map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [items]);
+  const categoryItems = useMemo(
+    () => items.filter((i) => i.category_id === categoryId), [items, categoryId]);
 
   // FR-5: decide the gate client-side for immediate feedback.
   // The database enforces it regardless, so this is guidance, not the control.
@@ -143,7 +147,7 @@ export function EntryForm({
   }
 
   function resetForm() {
-    setDraftId(null); setInvoice(null); setItemId(''); setAmount('');
+    setDraftId(null); setInvoice(null); setItemId(''); setCategoryId(''); setAmount('');
     setQuantity(''); setRate(''); setPurchaseFor(''); setBuyerParty('');
     setOverrideReason(''); setShowOverride(false);
     setEntryId(newId());
@@ -194,24 +198,25 @@ export function EntryForm({
                    onChange={(e) => setTxnDate(e.target.value)} disabled={!!draftId} />
           </div>
 
-          <div className="sm:col-span-2">
-            <Label htmlFor="item">Item</Label>
-            <Input id="item" placeholder="Search the item list…" value={search}
-                   onChange={(e) => setSearch(e.target.value)} disabled={!!draftId} />
-            <Select className="mt-2" value={itemId} onChange={(e) => setItemId(e.target.value)}
-                    disabled={!!draftId} size={1}>
-              <option value="">Select an item…</option>
-              {filtered.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.canonical_name} — {i.categories?.name}
-                </option>
-              ))}
+          <div>
+            <Label htmlFor="category">Category</Label>
+            <Select id="category" value={categoryId} disabled={!!draftId}
+                    onChange={(e) => { setCategoryId(e.target.value); setItemId(''); }}>
+              <option value="">Select a category…</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
-            <p className="mt-1.5 text-xs text-neutral-500">
-              Items come from the approved master. If something is missing, ask an Admin to add it —
-              free typing is switched off so the list stays clean.
-            </p>
           </div>
+          <div>
+            <Label htmlFor="item">Item name</Label>
+            <Select id="item" value={itemId} onChange={(e) => setItemId(e.target.value)}
+                    disabled={!!draftId || !categoryId}>
+              <option value="">{categoryId ? 'Select an item…' : 'Pick a category first'}</option>
+              {categoryItems.map((i) => <option key={i.id} value={i.id}>{i.canonical_name}</option>)}
+            </Select>
+          </div>
+          <p className="-mt-2 text-xs text-neutral-500 sm:col-span-2">
+            Items come from the approved master. If something is missing, ask an Admin to add it.
+          </p>
 
           {item && rule && (
             <div className="sm:col-span-2">
