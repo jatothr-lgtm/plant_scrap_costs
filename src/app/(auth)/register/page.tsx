@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { registerSchema } from '@/lib/validation/schemas';
+import { registerAndSignIn } from '@/lib/register';
 import { Alert, Button, Card, CardBody, CardHeader, Input, Label } from '@/components/ui';
 import { PasswordInput } from '@/components/password-input';
 
@@ -22,21 +23,23 @@ export default function RegisterPage() {
     if (!parsed.success) { setError(parsed.error.issues[0].message); return; }
 
     setBusy(true);
-    const supabase = createClient();
+    // The server creates the account already confirmed and signs it in, so
+    // there is no confirmation email to wait for.
+    const res = await registerAndSignIn(parsed.data);
+    if (res.ok) { router.push('/dashboard'); router.refresh(); return; }
+    if (!res.noServiceKey) { setError(res.error); setBusy(false); return; }
+
+    // Fallback when the server has no service key: the ordinary sign-up.
     // The database creates the profile (pending, data entry) as soon as the
     // account exists; the browser does not write it.
+    const supabase = createClient();
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     if (error) { setError(error.message); setBusy(false); return; }
-
-    if (data.session) {
-      // Email confirmation is off: the user is signed in already.
-      router.push('/dashboard'); router.refresh();
-      return;
-    }
+    if (data.session) { router.push('/dashboard'); router.refresh(); return; }
     setCheckEmail(true); setBusy(false);
   }
 
