@@ -46,12 +46,20 @@ type Txn = {
   categories: { name: string } | null;
 };
 
-export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
+export type LedgerTab = { title: string; key: string; values: (string | number)[][] };
+type BuiltTabs =
+  | { ok: true; tabs: LedgerTab[]; plants: number; rows: number; syncedAt: string }
+  | { ok: false; error: string };
+
+/**
+ * The spreadsheet's contents, read fresh from the database: the Summary tab
+ * first, then one tab per active plant. `key` is "summary" or the plant code
+ * in lower case (used by the CSV export link).
+ */
+export async function buildLedgerTabs(): Promise<BuiltTabs> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;   // server only, never bundled
-  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   if (!url || !serviceKey) return { ok: false, error: 'Supabase service credentials are not configured' };
-  if (!spreadsheetId) return { ok: false, error: 'GOOGLE_SHEET_ID is not configured' };
 
   const db = createServiceClient(url, serviceKey, { auth: { persistSession: false } });
 
@@ -92,7 +100,7 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
   const syncedIst = new Date(Date.now() + 5.5 * 3600_000).toISOString().replace('T', ' ').slice(0, 16);
 
   // ------------------------------------------------------------- shape --
-  const tabs: { title: string; values: (string | number)[][] }[] = [];
+  const tabs: LedgerTab[] = [];
   const summary: (string | number)[][] = [SUMMARY_HEADER];
   const usedTitles = new Set(['Summary']);
 
@@ -137,7 +145,7 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
         t.id,
       ];
     });
-    tabs.push({ title, values: [HEADER, ...rows] });
+    tabs.push({ title, key: plant.code.toLowerCase(), values: [HEADER, ...rows] });
 
     const b = (balances ?? []).find((x) => x.plant_id === plant.id);
     summary.push([
@@ -147,7 +155,17 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
       rows.length, syncedIst,
     ]);
   }
-  tabs.unshift({ title: 'Summary', values: summary });
+  tabs.unshift({ title: 'Summary', key: 'summary', values: summary });
+  return { ok: true, tabs, plants: plants.length, rows: txns.length, syncedAt };
+}
+
+/** Write the ledger into GOOGLE_SHEET_ID with the service account (nightly job). */
+export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
+  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+  if (!spreadsheetId) return { ok: false, error: 'GOOGLE_SHEET_ID is not configured' };
+  const built = await buildLedgerTabs();
+  if (!built.ok) return built;
+  const { tabs, syncedAt } = built;
 
   // ------------------------------------------------------------- write --
   let token: string;
@@ -218,9 +236,11 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
   }
 
   // The full copy covers everything the old append queue was holding.
+  const db = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } });
   await db.from('sheets_sync_queue').update({ synced_at: syncedAt }).is('synced_at', null);
 
-  return { ok: true, plants: plants.length, rows: txns.length, syncedAt };
+  return { ok: true, plants: built.plants, rows: built.rows, syncedAt };
 }
 
 /** Service-account JWT -> access token. No user consent, no interactive flow. */
@@ -285,4 +305,15 @@ function b64urlBytes(bytes: Uint8Array) {
   let bin = '';
   bytes.forEach((b) => { bin += String.fromCharCode(b); });
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** One tab as CSV (RFC 4180), for Google Sheets' IMPORTDATA. */
+export function toCsv(values: (string | number)[][]) {
+  return values.map((row) => row.map((v) => {
+    // Text that starts like a formula gets a leading space, so the sheet
+    // always shows it as text and never evaluates it.
+    let t = String(v ?? '');
+    if (typeof v === 'string' && /^[=+@]/.test(t)) t = ` ${t}`;
+    return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  }).join(',')).join('\r\n') + '\r\n';
 }
