@@ -13,9 +13,14 @@ import {
 } from '@/components/ui';
 import { INR, type Item, type LedgerSide, type Plant, type PaymentRule, type PlantAccessMap } from '@/lib/types';
 
+// "Not paid" is now its own question (Payment status); the database still
+// reads the old 'credit' mode as unpaid, so entries made before keep working.
 const MODES = [
   { value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' },
-  { value: 'cheque', label: 'Cheque' }, { value: 'credit', label: 'Credit (unpaid)' },
+  { value: 'cheque', label: 'Cheque' },
+];
+const STATUSES: { value: 'paid' | 'unpaid'; label: string }[] = [
+  { value: 'paid', label: 'Yes, paid' }, { value: 'unpaid', label: 'No, not paid yet' },
 ];
 
 const RULE_TONE: Record<PaymentRule, 'green' | 'amber' | 'red' | 'blue'> = {
@@ -67,6 +72,8 @@ export function EntryForm({
   const [buyerParty, setBuyerParty] = useState('');
   const [vendorName, setVendorName] = useState('');
   const [paymentMode, setPaymentMode] = useState('cash');
+  const [paymentStatus, setPaymentStatus] = useState<'paid' | 'unpaid'>('paid');
+  const [vehicleDetails, setVehicleDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [invoice, setInvoice] = useState<PickedInvoice | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
@@ -141,7 +148,9 @@ export function EntryForm({
 
   function buildPayload(): Record<string, unknown> {
     const payload: Record<string, unknown> = {
-      plant_id: plantId, txn_date: txnDate, payment_mode: paymentMode, notes: notes || undefined,
+      plant_id: plantId, txn_date: txnDate, notes: notes || undefined,
+      payment_status: paymentStatus, payment_mode: paymentMode || null,
+      vehicle_details: vehicleDetails.trim() || undefined,
       lines: lines.map((l) => ({
         id: l.id,
         item_id: l.itemId,
@@ -161,7 +170,7 @@ export function EntryForm({
 
   function resetForm() {
     setLines([blankLine()]); setInvoice(null); setPurchaseFor(''); setBuyerParty(''); setVendorName('');
-    setNotes(''); setOverrideReason(''); setShowOverride(false); setLocked(false);
+    setNotes(''); setVehicleDetails(''); setOverrideReason(''); setShowOverride(false); setLocked(false);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -176,6 +185,7 @@ export function EntryForm({
       const bill = {
         id: lines[0].id, side, plantCode: plant.code, payload: buildPayload(),
         image: invoice.file, imageHash: invoice.hash, imageExt: invoice.ext,
+        capturedAt: invoice.capturedAt, gps: invoice.gps,
       };
 
       // No signal: hold the whole bill, image included, and send it later.
@@ -402,15 +412,33 @@ export function EntryForm({
                 </div>
               </div>
             )}
+            <div>
+              <Label htmlFor="vehicle">Vehicle details <span className="font-normal text-neutral-400">(optional)</span></Label>
+              <Input id="vehicle" placeholder="Vehicle number, driver or transporter" maxLength={200}
+                     value={vehicleDetails} onChange={(e) => setVehicleDetails(e.target.value)} disabled={locked} />
+            </div>
           </FormSection>
 
           <FormSection step={3} title="Payment and proof">
             <div>
-              <Label>Payment mode</Label>
-              <Segmented name="Payment mode" value={paymentMode} onChange={setPaymentMode} options={MODES} disabled={locked} />
-              {paymentMode === 'credit' && (
-                <Hint className="text-amber-700 dark:text-amber-400">Credit purchases don&apos;t move the cash balance until they are paid.</Hint>
+              <Label>Payment status</Label>
+              <Segmented name="Payment status" value={paymentStatus} options={STATUSES} disabled={locked}
+                         onChange={(v) => {
+                           setPaymentStatus(v);
+                           // Not paid: the mode starts blank. Paid again: back to cash if blank.
+                           setPaymentMode(v === 'unpaid' ? '' : (m) => m || 'cash');
+                         }} />
+              {paymentStatus === 'unpaid' && (
+                <Hint className="text-amber-700 dark:text-amber-400">Unpaid entries don&apos;t move the cash balance until they are paid.</Hint>
               )}
+            </div>
+            <div>
+              <Label>
+                Payment mode
+                {paymentStatus === 'unpaid' && <span className="font-normal text-neutral-400"> (optional, blank if not decided)</span>}
+              </Label>
+              <Segmented name="Payment mode" value={paymentMode} options={MODES} disabled={locked}
+                         onChange={(v) => setPaymentMode((m) => (paymentStatus === 'unpaid' && m === v ? '' : v))} />
             </div>
 
             <InvoiceCapture value={invoice} onChange={setInvoice} disabled={busy} />

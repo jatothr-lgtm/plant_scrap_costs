@@ -27,6 +27,8 @@ const HEADER = [
   'Payment mode', 'Invoice', 'Invoice link', 'PO override', 'Override reason',
   'Entered by', 'Approved by', 'Approved at', 'Rejection reason', 'Notes',
   'Legacy', 'Bill ID', 'Entry ID',
+  // Added at the end, so every earlier column keeps its place.
+  'Payment status', 'Vehicle details', 'Photo captured at (IST)', 'Photo location (lat, long)', 'Photo map link',
 ];
 
 const SUMMARY_HEADER = [
@@ -38,6 +40,7 @@ type Txn = {
   id: string; bill_id: string | null; plant_id: string; ledger_side: 'credit' | 'debit';
   txn_date: string; quantity: number | null; rate: number | null; amount: number;
   purchase_for: string | null; payment_mode: string | null; vendor_name: string | null;
+  payment_status: string | null; vehicle_details: string | null;
   buyer_party: string | null; status: string; created_by: string | null;
   approved_by: string | null; approved_at: string | null; rejection_reason: string | null;
   po_override: boolean | null; po_override_reason: string | null; legacy: boolean;
@@ -75,7 +78,7 @@ export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from('transactions')
       .select('id, bill_id, plant_id, ledger_side, txn_date, quantity, rate, amount, purchase_for, '
-        + 'payment_mode, vendor_name, buyer_party, status, created_by, approved_by, approved_at, '
+        + 'payment_mode, payment_status, vehicle_details, vendor_name, buyer_party, status, created_by, approved_by, approved_at, '
         + 'rejection_reason, po_override, po_override_reason, legacy, notes, created_at, '
         + 'items(canonical_name), categories(name)')
       .neq('status', 'draft')
@@ -86,14 +89,16 @@ export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
     if (!data || data.length < 1000) break;
   }
 
-  // transaction id -> its invoice's id (the first one, if re-captured)
-  const invoiceOf = new Map<string, string>();
+  // transaction id -> its invoice (the first one, if re-captured)
+  type Inv = { id: string; captured_at: string | null; gps_lat: number | null; gps_lng: number | null };
+  const invoiceOf = new Map<string, Inv>();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('invoices').select('id, transaction_id')
+    const { data, error } = await db.from('invoices')
+      .select('id, transaction_id, captured_at, gps_lat, gps_lng')
       .order('created_at').range(from, from + 999);
     if (error) return { ok: false, error: error.message };
     (data ?? []).forEach((r) => {
-      if (!invoiceOf.has(r.transaction_id)) invoiceOf.set(r.transaction_id, r.id);
+      if (!invoiceOf.has(r.transaction_id)) invoiceOf.set(r.transaction_id, r);
     });
     if (!data || data.length < 1000) break;
   }
@@ -116,8 +121,9 @@ export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
 
     let running = 0;
     const rows = txns.filter((t) => t.plant_id === plant.id).map((t) => {
-      // Same rule as plant_balances: approved, and not bought on credit.
-      if (t.status === 'approved' && (t.payment_mode ?? 'cash') !== 'credit') {
+      // Same rule as plant_balances: approved, paid, and not bought on credit.
+      if (t.status === 'approved' && (t.payment_status ?? 'paid') === 'paid'
+          && (t.payment_mode ?? 'cash') !== 'credit') {
         running += t.ledger_side === 'credit' ? Number(t.amount) : -Number(t.amount);
       }
       // A bill's invoice hangs off its lead line; every line links to it.
@@ -125,9 +131,11 @@ export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
       const billInvoice = t.bill_id ? invoiceOf.get(t.bill_id) : undefined;
       const invoice = ownInvoice ? 'Yes' : billInvoice ? 'Yes (on bill)'
         : t.legacy ? 'Legacy' : 'No';
-      const invoiceId = ownInvoice ?? billInvoice;
+      const inv = ownInvoice ?? billInvoice;
       // Opens through the app, which checks sign-in and plant access.
-      const invoiceLink = invoiceId && site ? `${site}/invoice/${invoiceId}` : '';
+      const invoiceLink = inv && site ? `${site}/invoice/${inv.id}` : '';
+      const hasGps = inv?.gps_lat != null && inv?.gps_lng != null;
+      const unpaid = t.payment_status === 'unpaid' || t.payment_mode === 'credit';
       return [
         t.txn_date,
         t.ledger_side === 'credit' ? 'Scrap sale' : 'Expense',
@@ -154,6 +162,11 @@ export async function buildLedgerTabs(origin?: string): Promise<BuiltTabs> {
         t.legacy ? 'Yes' : '',
         t.bill_id ?? '',
         t.id,
+        unpaid ? 'Not paid' : 'Paid',
+        t.vehicle_details ?? '',
+        inv?.captured_at ? istTime(inv.captured_at) : '',
+        hasGps ? `${Number(inv!.gps_lat).toFixed(6)}, ${Number(inv!.gps_lng).toFixed(6)}` : '',
+        hasGps ? `https://www.google.com/maps?q=${inv!.gps_lat},${inv!.gps_lng}` : '',
       ];
     });
     tabs.push({ title, key: plant.code.toLowerCase(), values: [HEADER, ...rows] });
@@ -235,7 +248,7 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
           updateSheetProperties: {
             properties: {
               sheetId: existing.get(t.title),
-              gridProperties: { frozenRowCount: 1, rowCount: Math.max(t.values.length + 50, 1000), columnCount: 26 },
+              gridProperties: { frozenRowCount: 1, rowCount: Math.max(t.values.length + 50, 1000), columnCount: Math.max(26, HEADER.length) },
             },
             fields: 'gridProperties.frozenRowCount,gridProperties.rowCount,gridProperties.columnCount',
           },
@@ -246,7 +259,7 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
     // 2. Clear, then write every tab in one request each.
     await call('/values:batchClear', {
       method: 'POST',
-      body: JSON.stringify({ ranges: tabs.map((t) => `${quote(t.title)}!A:Z`) }),
+      body: JSON.stringify({ ranges: tabs.map((t) => `${quote(t.title)}!A:AF`) }),
     });
     await call('/values:batchUpdate', {
       method: 'POST',

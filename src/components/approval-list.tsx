@@ -1,11 +1,14 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, MapPin, X } from 'lucide-react';
 import { decideTransaction } from '@/lib/actions';
 import { Alert, Badge, Button, Card, CardBody, Textarea } from '@/components/ui';
 import { checkAmount, type ToleranceBands, type Transaction } from '@/lib/types';
 import { formatINR, formatDate } from '@/lib/format';
+import { formatIstStamp, formatLatLng } from '@/lib/utils';
+
+const PAY_MODE: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', cheque: 'Cheque' };
 
 /** Lines of one bill share an invoice and are decided together. */
 function groupBills(rows: Transaction[]) {
@@ -69,6 +72,17 @@ export function ApprovalList({ rows, bands }: { rows: Transaction[]; bands: Tole
                     {t.buyer_party ? ` · to ${t.buyer_party}` : ''}
                     {t.vendor_name ? ` · from ${t.vendor_name}` : ''}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                    <Badge tone={t.payment_status === 'unpaid' ? 'amber' : 'green'}>
+                      {t.payment_status === 'unpaid' ? 'Not paid' : 'Paid'}
+                      {t.payment_mode && t.payment_mode !== 'credit' ? ` · ${PAY_MODE[t.payment_mode] ?? t.payment_mode}` : ''}
+                    </Badge>
+                    {t.vehicle_details && (
+                      <span className="text-neutral-600 dark:text-neutral-300">
+                        <span className="text-neutral-500">Vehicle</span> {t.vehicle_details}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="tabular text-lg font-semibold">{formatINR(total)}</p>
               </div>
@@ -106,7 +120,21 @@ export function ApprovalList({ rows, bands }: { rows: Transaction[]; bands: Tole
                     <span><span className="text-neutral-500">Vendor</span> {inv.vendor_name ?? '—'}</span>
                     <span><span className="text-neutral-500">OCR total</span>{' '}
                       {formatINR(inv.grand_total)}</span>
+                    <a href={`/invoice/${inv.id}`} target="_blank" rel="noopener noreferrer"
+                       className="font-medium text-brand-700 hover:underline dark:text-brand-300">View invoice</a>
                   </div>
+                  {(inv.captured_at || inv.gps_lat != null) && (
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-neutral-500">
+                      <MapPin className="h-3 w-3" />
+                      {inv.captured_at && <span>Captured {formatIstStamp(new Date(inv.captured_at).getTime())}</span>}
+                      {inv.gps_lat != null && inv.gps_lng != null ? (
+                        <a href={`https://www.google.com/maps?q=${inv.gps_lat},${inv.gps_lng}`}
+                           target="_blank" rel="noopener noreferrer" className="hover:underline">
+                          {formatLatLng(Number(inv.gps_lat), Number(inv.gps_lng))}
+                        </a>
+                      ) : <span>location not available</span>}
+                    </p>
+                  )}
                   {inv.ocr_status === 'failed' || inv.ocr_status === 'low_confidence' ? (
                     <p className="mt-2 text-amber-700 dark:text-amber-400">
                       Could not read this invoice automatically. Check the image against the total before approving.

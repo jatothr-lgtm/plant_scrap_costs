@@ -36,6 +36,9 @@ export interface QueuedEntry {
   state: QueueState;
   error?: string;
   queuedAt: number;
+  /** A camera photo's own capture time and place. */
+  capturedAt?: number;
+  gps?: { lat: number; lng: number } | null;
   attempts: number;
 }
 

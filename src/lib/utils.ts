@@ -164,3 +164,60 @@ export function invoicePath(plantCode: string, txnId: string, ext: string, hash?
   const tag = hash ? `-${hash.slice(0, 12)}` : '';
   return `${plantCode}/${yyyy}/${mm}/${txnId}${tag}.${ext}`;
 }
+
+/** "18 Dec 2026, 02:32:05 pm IST" — India time, whatever the phone's zone. */
+export function formatIstStamp(ms: number) {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+  }).format(new Date(ms)) + ' IST';
+}
+
+/** "28.863412° N, 77.090611° E" */
+export function formatLatLng(lat: number, lng: number) {
+  return `${Math.abs(lat).toFixed(6)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(6)}° ${lng >= 0 ? 'E' : 'W'}`;
+}
+
+/**
+ * Burn the capture time and place into a camera photo, as a strip added
+ * below it, so the proof carries them wherever the image goes. Best effort:
+ * a photo the browser cannot decode (HEIC on some phones) is returned as it is.
+ */
+export async function stampPhoto(
+  file: File, takenAt: number, where: { lat: number; lng: number } | null,
+): Promise<File> {
+  if (typeof document === 'undefined' || typeof createImageBitmap === 'undefined') return file;
+  let bmp: ImageBitmap;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return file; }
+  try {
+    const MAX_EDGE = 3200;   // plenty for OCR; keeps the upload well under the limit
+    const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const lines = [
+      formatIstStamp(takenAt),
+      where ? formatLatLng(where.lat, where.lng) : 'Location not available',
+    ];
+    const size = Math.max(14, Math.round(Math.min(w, h) * 0.032));
+    const pad = Math.round(size * 0.6);
+    const lineH = Math.round(size * 1.3);
+    const boxH = pad * 2 + lineH * lines.length;
+
+    // The strip goes below the photo, so it never hides part of the invoice.
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h + boxH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bmp, 0, 0, w, h);
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(0, h, w, boxH);
+    ctx.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'top';
+    lines.forEach((t, i) => ctx.fillText(t, pad, h + pad + i * lineH, w - pad * 2));
+
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+    if (!blob) return file;
+    const base = file.name.replace(/\.[^.]+$/, '') || 'photo';
+    return new File([blob], `${base}-stamped.jpg`, { type: 'image/jpeg', lastModified: takenAt });
+  } catch { return file; } finally { bmp.close(); }
+}

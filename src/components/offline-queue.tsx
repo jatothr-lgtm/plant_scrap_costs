@@ -122,7 +122,8 @@ async function send(entry: QueuedEntry) {
   const res = await sendBill({
     id: entry.id, side: entry.side, plantCode: entry.plantCode, payload: entry.payload,
     image: entry.image, imageHash: entry.imageHash, imageExt: entry.imageExt ?? 'jpg',
-    capturedAt: entry.queuedAt,
+    capturedAt: entry.capturedAt ?? entry.queuedAt,
+    gps: entry.gps,
   });
   return res.ok ? { ok: true as const } : { ok: false as const, error: res.error, conflict: res.conflict };
 }
