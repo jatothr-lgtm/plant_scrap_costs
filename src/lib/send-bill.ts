@@ -14,6 +14,8 @@ export interface BillToSend {
   imageHash: string;
   imageExt: string;
   capturedAt?: number;
+  /** Where a camera photo was taken; null if location was refused. Unset for uploads. */
+  gps?: { lat: number; lng: number } | null;
   override?: { reason: string; lineIds: string[] };
 }
 
@@ -38,7 +40,8 @@ export async function sendBill(b: BillToSend): Promise<SendResult> {
     return { ok: false, error: upErr.message, stage: 'invoice' };
   }
 
-  const where = await capturePosition();
+  // A camera photo keeps the place it was taken (also stamped on the image).
+  const where = b.gps !== undefined ? b.gps : await capturePosition();
   const attached = await attachInvoice({
     transaction_id: b.id,
     storage_path: path,

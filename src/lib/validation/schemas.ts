@@ -41,19 +41,34 @@ const line = z.object({
 const header = {
   plant_id: z.string().uuid(),
   txn_date: z.string().min(1, 'Date is required'),
-  payment_mode: z.enum(['cash', 'upi', 'card', 'credit', 'cheque']).default('cash'),
+  // Blank is allowed: an unpaid entry may not have a mode yet.
+  payment_mode: z.enum(['cash', 'upi', 'card', 'credit', 'cheque']).nullish(),
+  // Payloads saved offline before this field existed have none: they were paid.
+  payment_status: z.enum(['paid', 'unpaid']).default('paid'),
+  vehicle_details: z.string().trim().max(200, 'Vehicle details: at most 200 characters').optional(),
   notes: z.string().trim().max(1000).optional(),
   lines: z.array(line).min(1, 'Add at least one item').max(25, 'At most 25 items on one bill'),
 };
+
+/**
+ * Payment status and mode together: paid with no mode means cash (as before),
+ * credit always means unpaid, and unpaid with no mode stays blank.
+ */
+function settlePayment<T extends { payment_mode?: string | null; payment_status: 'paid' | 'unpaid'; vehicle_details?: string }>(v: T) {
+  const status = v.payment_mode === 'credit' ? 'unpaid' as const : v.payment_status;
+  const mode = v.payment_mode ?? (status === 'paid' ? 'cash' as const : null);
+  return { ...v, payment_status: status, payment_mode: mode, vehicle_details: v.vehicle_details || undefined };
+}
+
 export const creditBillSchema = z.object({
   ...header,
   buyer_party: z.string().trim().max(200).optional(),
-});
+}).transform(settlePayment);
 export const debitBillSchema = z.object({
   ...header,
   purchase_for: z.string().trim().min(3, 'Say what this was purchased for'),
   vendor_name: z.string().trim().max(200).optional(),
-});
+}).transform(settlePayment);
 
 /** FR-5.1: an override is only valid with a substantive reason. */
 export const overrideSchema = z.object({

@@ -38,6 +38,7 @@ export interface Invoice {
   taxable_value: number | null; cgst: number | null; sgst: number | null;
   igst: number | null; grand_total: number | null;
   amount_matches: boolean | null; amount_variance: number | null;
+  captured_at: string | null; gps_lat: number | null; gps_lng: number | null;
 }
 
 export interface Transaction {
@@ -45,6 +46,7 @@ export interface Transaction {
   item_id: string; category_id: string;
   quantity: number | null; rate: number | null; amount: number;
   purchase_for: string | null; payment_mode: PaymentMode | null;
+  payment_status: 'paid' | 'unpaid'; vehicle_details: string | null;
   vendor_name: string | null; buyer_party: string | null;
   status: TxnStatus; created_by: string; approved_by: string | null;
   approved_at: string | null; rejection_reason: string | null;

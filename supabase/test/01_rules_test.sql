@@ -964,6 +964,59 @@ select _t.eq('32f no duplicate rows were created',
   (select count(*)::int from items where lower(canonical_name) in ('gasket ring','tea')
      and ledger_side='debit'), 2);
 
+-- ===========================================================================
+-- 33  Vehicle details and payment status
+-- ===========================================================================
+do $$
+declare t uuid; v_before numeric; v_flows numeric;
+begin
+  -- 33  every existing row is paid, unless it was bought on credit
+  perform _t.eq('33  legacy credit rows were backfilled as unpaid',
+    (select count(*)::int from transactions where payment_mode='credit' and payment_status<>'unpaid'), 0);
+
+  -- 33a unpaid with a blank mode is allowed, and does not move the cash balance
+  select balance into v_before from plant_balances where code='INDORE';
+  select coalesce(sum(money_out),0) into v_flows from plant_month_flows where plant_code='INDORE';
+  t := _t.draft('debit', (select item_cash from _t.ref), 4200,
+                p_purchase_for => 'Diesel for the generator, to be paid');
+  update transactions set payment_status='unpaid', payment_mode=null,
+         vehicle_details='HR-55-AB-1234 (Tata Ace)' where id = t;
+  perform _t.proof(t, 'hash-0330');
+  update transactions set status='submitted' where id = t;
+  update transactions set status='approved', approved_by=(select head from _t.ref),
+         approved_at=now() where id = t;
+  perform _t.eq('33a an unpaid entry with no mode does not move the cash balance',
+    (select balance from plant_balances where code='INDORE'), v_before);
+  perform _t.eq('33b an unpaid entry is left out of the month flows',
+    (select coalesce(sum(money_out),0) from plant_month_flows where plant_code='INDORE'), v_flows);
+  perform _t.eq('33c vehicle details are stored with the entry',
+    (select vehicle_details from transactions where id = t), 'HR-55-AB-1234 (Tata Ace)');
+
+  -- 33d choosing the old credit mode always means unpaid
+  t := _t.draft('debit', (select item_cash from _t.ref), 900);
+  update transactions set payment_mode='credit', payment_status='paid' where id = t;
+  perform _t.eq('33d payment mode credit forces payment status unpaid',
+    (select payment_status from transactions where id = t), 'unpaid');
+
+  -- 33e a paid cash entry still moves the balance as before
+  select balance into v_before from plant_balances where code='INDORE';
+  t := _t.draft('debit', (select item_cash from _t.ref), 150);
+  perform _t.proof(t, 'hash-0331');
+  update transactions set status='submitted' where id = t;
+  update transactions set status='approved', approved_by=(select head from _t.ref),
+         approved_at=now() where id = t;
+  perform _t.eq('33e a paid entry still moves the balance',
+    (select balance from plant_balances where code='INDORE'), v_before - 150);
+end $$;
+
+select _t.blocked('33f payment status is paid or unpaid, nothing else',
+  $$update transactions set payment_status='later' where id = (select id from transactions limit 1)$$,
+  'payment_status');
+select _t.blocked('33g vehicle details are capped at 200 characters',
+  $$update transactions set vehicle_details=repeat('x', 201)
+     where id = (select id from transactions where status='draft' limit 1)$$,
+  'vehicle_details');
+
 -- ============================== results ===================================
 \echo ''
 select lpad(seq::text,3) || '  ' || rpad(label, 68, ' ') || '  ' || outcome as "RESULT"

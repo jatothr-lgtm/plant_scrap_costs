@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, CheckCircle2, FileText, Loader2, Upload } from 'lucide-react';
-import { hashFile, assessImage } from '@/lib/utils';
+import { Camera, CheckCircle2, FileText, Loader2, MapPin, Upload } from 'lucide-react';
+import { hashFile, assessImage, capturePosition, stampPhoto, formatIstStamp, formatLatLng } from '@/lib/utils';
 import { Alert, Button, Label } from '@/components/ui';
 
 const MAX_BYTES = 25 * 1024 * 1024;   // matches the storage bucket's limit
@@ -26,6 +26,10 @@ export interface PickedInvoice {
   ext: string;
   preview: string | null;   // object URL for photos; null for PDFs and other files
   tip: string | null;       // photo-quality advice, never a block
+  /** Set for camera photos: when and where it was taken, also burnt into the image. */
+  capturedAt?: number;
+  gps?: { lat: number; lng: number } | null;
+  stamped?: boolean;
 }
 
 /**
@@ -42,8 +46,11 @@ export function InvoiceCapture({ value, onChange, disabled }: {
   const uploadRef = useRef<HTMLInputElement>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Asked for when the camera opens, so the fix is ready when the photo is. */
+  const positionRef = useRef<Promise<{ lat: number; lng: number } | null> | null>(null);
 
-  async function pick(file: File) {
+  async function pick(original: File, fromCamera = false) {
+    let file = original;
     setError(null);
     if (file.size > MAX_BYTES) {
       setError(`This file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 25 MB — send a smaller copy or a photo of the invoice.`);
@@ -58,9 +65,19 @@ export function InvoiceCapture({ value, onChange, disabled }: {
         const q = await assessImage(file).catch(() => null);
         if (q && !q.ok && q.reason) tip = q.reason.replace(/Take it again|retake it|Retake it/g, 'a clearer shot helps');
       }
+      // A photo taken here carries its time and place, written onto the image.
+      let stamp: Pick<PickedInvoice, 'capturedAt' | 'gps' | 'stamped'> = {};
+      if (fromCamera && file.type.startsWith('image/')) {
+        const takenAt = Date.now();
+        const gps = await (positionRef.current ?? capturePosition());
+        positionRef.current = null;
+        const out = await stampPhoto(file, takenAt, gps);
+        stamp = { capturedAt: takenAt, gps, stamped: out !== file };
+        file = out;
+      }
       const hash = await hashFile(file);
       onChange({
-        file, hash, ext: fileExt(file), tip,
+        file, hash, ext: fileExt(file), tip, ...stamp,
         preview: isPreviewable(file) ? URL.createObjectURL(file) : null,
       });
     } catch {
@@ -68,10 +85,10 @@ export function InvoiceCapture({ value, onChange, disabled }: {
     } finally { setChecking(false); }
   }
 
-  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+  function onPick(e: React.ChangeEvent<HTMLInputElement>, fromCamera = false) {
     const f = e.target.files?.[0];
     e.target.value = '';               // picking the same file again still fires
-    if (f) void pick(f);
+    if (f) void pick(f, fromCamera);
   }
 
   return (
@@ -80,8 +97,9 @@ export function InvoiceCapture({ value, onChange, disabled }: {
         Invoice / receipt <span className="text-red-600">* required</span>
       </Label>
 
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
-      <input ref={uploadRef} type="file" className="hidden" onChange={onPick} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden"
+             onChange={(e) => onPick(e, true)} />
+      <input ref={uploadRef} type="file" className="hidden" onChange={(e) => onPick(e)} />
 
       {checking ? (
         <div className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 py-10 text-sm text-brand-800 dark:text-brand-200">
@@ -98,6 +116,15 @@ export function InvoiceCapture({ value, onChange, disabled }: {
               <CheckCircle2 className="h-4 w-4 shrink-0" /> Invoice ready
             </p>
             <p className="truncate text-brand-800 dark:text-brand-200">{value.file.name}</p>
+            {value.capturedAt && (
+              <p className="mt-0.5 flex items-start gap-1 text-xs text-brand-800/80 dark:text-brand-200/80">
+                <MapPin className="mt-px h-3 w-3 shrink-0" />
+                <span>
+                  {formatIstStamp(value.capturedAt)}
+                  {' · '}{value.gps ? formatLatLng(value.gps.lat, value.gps.lng) : 'location not available'}
+                </span>
+              </p>
+            )}
           </div>
           <Button type="button" variant="ghost" disabled={disabled} onClick={() => onChange(null)}>Change</Button>
         </div>
@@ -107,7 +134,11 @@ export function InvoiceCapture({ value, onChange, disabled }: {
             { ref: cameraRef, Icon: Camera, title: 'Take photo', sub: 'Use the camera' },
             { ref: uploadRef, Icon: Upload, title: 'Upload', sub: 'Photo, PDF or any file' },
           ].map(({ ref, Icon, title, sub }) => (
-            <button key={title} type="button" disabled={disabled} onClick={() => ref.current?.click()}
+            <button key={title} type="button" disabled={disabled}
+                    onClick={() => {
+                      if (ref === cameraRef) positionRef.current = capturePosition();
+                      ref.current?.click();
+                    }}
                     className="group flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-neutral-300 px-3 py-6 text-center transition hover:border-brand-500 hover:bg-brand-50/50 disabled:opacity-50 sm:py-8 dark:border-neutral-700 dark:hover:bg-brand-900/20">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition group-hover:bg-brand-100 dark:bg-brand-900/40 dark:text-brand-200">
                 <Icon className="h-5 w-5" />
@@ -123,7 +154,7 @@ export function InvoiceCapture({ value, onChange, disabled }: {
       {value?.tip && <Alert tone="amber">Tip: {value.tip}</Alert>}
 
       <p className="text-xs text-neutral-500">
-        One invoice covers every item on this entry, required for scrap sales and expenses alike. JPG, PNG, HEIC, PDF or any other file up to 25 MB is kept as proof, even if the amount cannot be read from it.
+        One invoice covers every item on this entry, required for scrap sales and expenses alike. JPG, PNG, HEIC, PDF or any other file up to 25 MB is kept as proof, even if the amount cannot be read from it. Photos taken with the camera are stamped with the date, time and location (allow location access when asked).
       </p>
     </div>
   );

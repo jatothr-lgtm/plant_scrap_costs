@@ -304,6 +304,8 @@ export async function reverseTransaction(
       amount: original.amount,
       purchase_for: original.ledger_side === 'credit' ? null : `Reversal: ${reason}`,
       payment_mode: original.payment_mode,
+      payment_status: original.payment_status,
+      vehicle_details: original.vehicle_details,
       buyer_party: original.buyer_party,
       status: 'draft',
       created_by: profile.id,
