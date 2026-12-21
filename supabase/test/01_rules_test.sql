@@ -1017,6 +1017,81 @@ select _t.blocked('33g vehicle details are capped at 200 characters',
      where id = (select id from transactions where status='draft' limit 1)$$,
   'vehicle_details');
 
+-- ===========================================================================
+-- 34  Kundli history dates follow the sheet's Year/Month columns
+-- ===========================================================================
+select _t.eq('34  no Kundli history row is dated in the future',
+  (select count(*)::int from transactions t join plants p on p.id = t.plant_id
+    where p.code='KUNDLI' and t.legacy and t.txn_date > date '2026-12-21'), 0);
+select _t.eq('34a a typed year (22-09-27) is taken from the Year column',
+  (select txn_date from transactions where legacy and notes like 'workbook item: shik jhadu;%'),
+  date '2026-09-22');
+select _t.eq('34b an Excel day/month swap is put back (9 Jun 2027 -> 6 Sep 2026)',
+  (select txn_date from transactions where legacy and amount = 174
+      and notes like 'workbook item: Tea A+B;%'), date '2026-09-06');
+select _t.eq('34c the Month column decides (06-06-26 tagged April -> 6 Apr)',
+  (select txn_date from transactions where legacy and notes like 'workbook item: fiber broom;%'),
+  date '2026-04-06');
+select _t.eq('34d moving dates leaves the Kundli balance as it was',
+  (select balance from plant_balances where code='KUNDLI'), 176085.055::numeric);
+select _t.truth('34e a corrected row says what its date was',
+  (select notes like '%date corrected from 09-06-2027%' from transactions
+    where legacy and amount = 174 and notes like 'workbook item: Tea A+B;%'));
+select _t.blocked('34f approved rows are still immutable after the correction',
+  $$update transactions set txn_date = date '2026-01-01'
+     where legacy and notes like 'workbook item: fiber broom;%'$$,
+  'cannot be edited');
+
+-- ===========================================================================
+-- 35  A Plant Head decides access to their own plant
+-- ===========================================================================
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000004';   -- Kundli operator
+select _t.ok('35  a Kundli user asks for Indore',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-000000000004', id from plants where code = 'INDORE'$q$);
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000bb';   -- Indore user
+select _t.ok('35a an Indore user asks for Purnea',
+  $q$insert into plant_access_requests (user_id, plant_id)
+     select 'aaaaaaaa-0000-0000-0000-0000000000bb', id from plants where code = 'PURNEA'$q$);
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000002';   -- Indore Plant Head
+select _t.eq('35b the Plant Head sees only requests for the plants they hold',
+  (select string_agg(plant_name, ',') from pending_access_requests()), 'Indore');
+do $$ begin
+  update plant_access_requests set status = 'approved'
+   where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb'
+     and plant_id = (select id from plants where code = 'PURNEA');
+end $$;
+select _t.ok('35d the Plant Head approves the Indore request',
+  $q$update plant_access_requests set status = 'approved'
+     where user_id = 'aaaaaaaa-0000-0000-0000-000000000004'
+       and plant_id = (select id from plants where code = 'INDORE')$q$);
+reset role;
+reset request.jwt.claim.sub;
+select _t.truth('35c ...but cannot decide a request for a plant they do not hold',
+  (select status = 'pending' from plant_access_requests
+    where user_id = 'aaaaaaaa-0000-0000-0000-0000000000bb'
+      and plant_id = (select id from plants where code = 'PURNEA')));
+select _t.truth('35e approval by the Plant Head grants the plant and records them',
+  (select count(*) = 1 from user_plants up join plants p on p.id = up.plant_id
+    where up.user_id = 'aaaaaaaa-0000-0000-0000-000000000004' and p.code = 'INDORE')
+  and (select decided_by = 'aaaaaaaa-0000-0000-0000-000000000002' from plant_access_requests
+        where user_id = 'aaaaaaaa-0000-0000-0000-000000000004'
+          and plant_id = (select id from plants where code = 'INDORE')));
+select _t.truth('35f the plant''s Plant Head was notified of the request',
+  (select count(*) > 0 from notifications where kind = 'plant_access_request'
+     and recipient_id = 'aaaaaaaa-0000-0000-0000-000000000002'));
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000001';   -- Indore operator
+select _t.eq('35g a data-entry user sees no requests to decide',
+  (select count(*)::int from pending_access_requests()), 0);
+reset role;
+reset request.jwt.claim.sub;
+
 -- ============================== results ===================================
 \echo ''
 select lpad(seq::text,3) || '  ' || rpad(label, 68, ' ') || '  ' || outcome as "RESULT"

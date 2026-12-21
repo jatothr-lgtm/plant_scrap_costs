@@ -15,7 +15,7 @@ export interface AccessRequestRow {
 }
 
 /** Pending plant access requests, oldest first, with Approve / Reject. */
-export function AdminAccess({ requests }: { requests: AccessRequestRow[] }) {
+export function AdminAccess({ requests, canSetRole = true }: { requests: AccessRequestRow[]; canSetRole?: boolean }) {
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null);
   const [roles, setRoles] = useState<Record<string, string>>({});
@@ -41,15 +41,15 @@ export function AdminAccess({ requests }: { requests: AccessRequestRow[] }) {
               <Badge tone="amber">wants {r.plant_name}</Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-44"><Select value={role} aria-label="Role"
+              {canSetRole && <div className="w-44"><Select value={role} aria-label="Role"
                       onChange={(e) => setRoles({ ...roles, [r.id]: e.target.value })}>
                 <option value="data_entry">Data Entry</option>
                 <option value="plant_head">Plant Head</option>
                 <option value="viewer">Viewer</option>
                 <option value="admin">Admin</option>
-              </Select></div>
+              </Select></div>}
               <Button disabled={busy} onClick={() => start(async () => {
-                const res = await decidePlantAccess(r.id, true, role);
+                const res = await decidePlantAccess(r.id, true, canSetRole ? role : undefined);
                 setMsg(res.ok ? { tone: 'green', text: `${r.user_email} can now use ${r.plant_name}.` } : { tone: 'red', text: res.error });
                 if (res.ok) setDone((d) => ({ ...d, [r.id]: true }));
               })}>Approve</Button>
