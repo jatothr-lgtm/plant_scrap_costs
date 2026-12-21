@@ -197,25 +197,30 @@ export async function requestPlantAccess(plantId: string): Promise<ActionResult>
       .insert({ user_id: user.id, plant_id: plantId });
     if (error && !error.message.includes('duplicate key')) throw new Error(error.message);
     revalidatePath('/', 'layout');
-    return { ok: true, message: 'Request sent. An Admin will approve it.' };
+    return { ok: true, message: "Request sent. An Admin or the plant's Plant Head will approve it." };
   } catch (e) { return toError(e); }
 }
 
-/** Admin approves or rejects a plant access request; approving can also set the role. */
+/**
+ * An Admin, or a Plant Head for their own plant, approves or rejects a plant
+ * access request. Only an Admin can also set the user's role.
+ */
 export async function decidePlantAccess(
   requestId: string, approve: boolean, role?: string,
 ): Promise<ActionResult> {
   try {
     const { supabase, profile } = await me();
-    if (profile.role !== 'admin') {
-      return { ok: false, error: 'Only an Admin can decide plant access.' };
+    if (profile.role !== 'admin' && profile.role !== 'plant_head') {
+      return { ok: false, error: 'Only an Admin or a Plant Head can decide plant access.' };
     }
+    // The database only lets a Plant Head decide requests for plants they hold.
     const { data: req, error } = await supabase.from('plant_access_requests')
       .update({ status: approve ? 'approved' : 'rejected' })
       .eq('id', requestId).eq('status', 'pending')
-      .select('user_id').single();
+      .select('user_id').maybeSingle();
     if (error) throw new Error(error.message);
-    if (approve && role && req) {
+    if (!req) return { ok: false, error: 'This request was already decided, or is for a plant you do not manage.' };
+    if (approve && role && profile.role === 'admin') {
       const { error: e2 } = await supabase.from('profiles').update({ role }).eq('id', req.user_id);
       if (e2) throw new Error(e2.message);
     }

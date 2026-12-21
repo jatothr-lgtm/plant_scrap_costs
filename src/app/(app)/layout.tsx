@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { key: 'credit', href: '/credit', label: 'Scrap Sale', short: 'Sale', show: canEnter },
     { key: 'debit', href: '/debit', label: 'Expenses', short: 'Expense', show: canEnter },
     { key: 'approvals', href: '/approvals', label: 'Approvals', short: 'Approve', show: canApprove },
-    { key: 'access', href: '/admin/users', label: 'Plant access', short: 'Access', show: isAdmin },
+    { key: 'access', href: '/admin/users', label: 'Plant access', short: 'Access', show: canApprove },
     { key: 'items', href: '/admin/items', label: 'Items', short: 'Items', show: isAdmin },
     { key: 'overrides', href: '/admin/overrides', label: 'Overrides', short: 'Overrides', show: canApprove },
     { key: 'reports', href: '/admin/reports', label: 'Reports', short: 'Reports', show: canApprove },

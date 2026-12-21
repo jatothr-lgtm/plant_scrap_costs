@@ -10,28 +10,28 @@ const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? v[0] ?? null : v);
 
 export default async function AdminUsersPage() {
   const me = await getCurrentProfile();
-  if (me?.role !== 'admin') redirect('/dashboard');
+  const isAdmin = me?.role === 'admin';
+  if (!isAdmin && me?.role !== 'plant_head') redirect('/dashboard');
   const supabase = await createClient();
 
+  // Requests the caller may decide: every plant for an Admin, their own
+  // plants for a Plant Head (the database decides which).
   const [{ data: reqs }, { data: people }] = await Promise.all([
-    supabase.from('plant_access_requests')
-      .select('id, requested_at, plants(name), profiles!plant_access_requests_user_id_fkey(email, full_name, role)')
-      .eq('status', 'pending').order('requested_at'),
-    supabase.from('profiles')
-      .select('id, email, full_name, role, status, user_plants(plants(name))')
-      .neq('id', '00000000-0000-0000-0000-0000000000aa')
-      .order('created_at', { ascending: false }),
+    supabase.rpc('pending_access_requests'),
+    isAdmin
+      ? supabase.from('profiles')
+        .select('id, email, full_name, role, status, user_plants(plants(name))')
+        .neq('id', '00000000-0000-0000-0000-0000000000aa')
+        .order('created_at', { ascending: false })
+      : Promise.resolve({ data: null }),
   ]);
 
-  const requests: AccessRequestRow[] = (reqs ?? []).map((r) => {
-    const plant = one(r.plants as One<{ name: string }>);
-    const who = one(r.profiles as One<{ email: string; full_name: string; role: string }>);
-    return {
-      id: r.id, requested_at: r.requested_at,
-      plant_name: plant?.name ?? '—',
-      user_email: who?.email ?? '—', user_name: who?.full_name ?? '—', user_role: who?.role ?? 'data_entry',
-    };
-  });
+  type Req = { id: string; requested_at: string; plant_name: string; user_email: string; user_name: string; user_role: string };
+  const requests: AccessRequestRow[] = ((reqs ?? []) as Req[]).map((r) => ({
+    id: r.id, requested_at: r.requested_at,
+    plant_name: r.plant_name ?? '—',
+    user_email: r.user_email ?? '—', user_name: r.user_name ?? '—', user_role: r.user_role ?? 'data_entry',
+  }));
 
   return (
     <div className="space-y-6">
@@ -40,12 +40,13 @@ export default async function AdminUsersPage() {
         <p className="mt-1 text-sm text-neutral-500">
           Anyone can register and sign in. A user asks for a plant the first time they pick it, and
           sees nothing of that plant until you approve here.
+          {!isAdmin && ' You see requests for the plants you manage; an Admin sets roles.'}
         </p>
       </div>
 
-      <AdminAccess requests={requests} />
+      <AdminAccess requests={requests} canSetRole={isAdmin} />
 
-      <Card>
+      {isAdmin && <Card>
         <CardHeader><h2 className="font-semibold">Everyone registered</h2></CardHeader>
         <CardBody className="overflow-x-auto p-0">
           <table className="w-full text-sm">
@@ -77,7 +78,7 @@ export default async function AdminUsersPage() {
             </tbody>
           </table>
         </CardBody>
-      </Card>
+      </Card>}
     </div>
   );
 }

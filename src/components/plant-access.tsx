@@ -25,7 +25,7 @@ export function PlantAccessGate({ plant, state }: { plant: Plant; state: PlantAc
       <Alert tone="amber" title={`Waiting for approval for ${plant.name}`}>
         <span className="flex items-start gap-2">
           <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-          Your request has been sent to the Admin. You can record entries for {plant.name} as soon
+          Your request has been sent to the Admin and the plant&apos;s Plant Head. You can record entries for {plant.name} as soon
           as it is approved.
         </span>
       </Alert>
@@ -37,7 +37,7 @@ export function PlantAccessGate({ plant, state }: { plant: Plant; state: PlantAc
       <Alert tone="red" title={`No access to ${plant.name}`}>
         <span className="flex items-start gap-2">
           <ShieldX className="mt-0.5 h-4 w-4 shrink-0" />
-          The Admin declined access to this plant. Contact them if you need it.
+          Access was declined to this plant. Contact them if you need it.
         </span>
       </Alert>
     );
@@ -47,7 +47,7 @@ export function PlantAccessGate({ plant, state }: { plant: Plant; state: PlantAc
     <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900">
       <p className="flex items-start gap-2 text-sm">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" />
-        You don&apos;t have access to <strong>{plant.name}</strong> yet. Ask the Admin once; you will
+        You don&apos;t have access to <strong>{plant.name}</strong> yet. Ask once (the Admin or the plant&apos;s Plant Head approves); you will
         be able to record entries here after they approve.
       </p>
       {error && <Alert tone="red">{error}</Alert>}
