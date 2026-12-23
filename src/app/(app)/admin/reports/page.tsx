@@ -47,8 +47,9 @@ export default async function ReportsPage() {
           <CardHeader>
             <h2 className="font-semibold">Google Sheet</h2>
             <p className="mt-0.5 text-sm text-neutral-500">
-              Every entry is copied to the Google Sheet each night at 12:00 midnight IST: a Summary
-              tab and one tab per plant. The sheet is a copy for reading; the app stays the record.
+              The sheet pulls every entry from the app by itself, about once an hour: a Summary tab
+              (with the last sync time) and one tab per plant. A new entry can take up to an hour to
+              show. The sheet is a copy for reading; the app stays the record.
             </p>
           </CardHeader>
           <CardBody><SheetSync sheetUrl={sheetUrl} /></CardBody>
