@@ -5,10 +5,10 @@ import { RefreshCw } from 'lucide-react';
 import { syncSheetNow } from '@/lib/actions';
 import { Alert, Button } from '@/components/ui';
 
-/** Admin button: copy the ledger to the Google Sheet now. */
+/** Admin button: make the Google Sheet fetch the latest entries now. */
 export function SheetSync({ sheetUrl }: { sheetUrl: string | null }) {
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ tone: 'green' | 'red'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'green' | 'red' | 'amber'; text: string } | null>(null);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -16,7 +16,7 @@ export function SheetSync({ sheetUrl }: { sheetUrl: string | null }) {
                 onClick={() => start(async () => {
                   setMsg(null);
                   const r = await syncSheetNow();
-                  setMsg(r.ok ? { tone: 'green', text: r.message ?? 'Done.' } : { tone: 'red', text: r.error });
+                  setMsg(r.ok ? { tone: 'green', text: r.message ?? 'Done.' } : { tone: r.notice ? 'amber' : 'red', text: r.error });
                 })}>
           <RefreshCw className={pending ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
           {pending ? 'Updating the sheet…' : 'Update Google Sheet now'}

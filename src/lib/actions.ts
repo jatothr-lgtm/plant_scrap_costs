@@ -10,7 +10,7 @@ import type { Item } from '@/lib/types';
 
 export type ActionResult =
   | { ok: true; id?: string; message?: string }
-  | { ok: false; error: string; field?: string; poBlocked?: boolean; conflict?: boolean };
+  | { ok: false; error: string; field?: string; poBlocked?: boolean; conflict?: boolean; notice?: boolean };
 
 /** Postgres raises our business rules as exceptions; surface them verbatim. */
 function toError(e: unknown): ActionResult {
@@ -373,7 +373,7 @@ export async function signOut(): Promise<void> {
   redirect('/login');
 }
 
-/** Admin: copy the ledger to the Google Sheet now, without waiting for the nightly run. */
+/** Admin: make the Google Sheet fetch the latest entries now, instead of within the hour. */
 export async function syncSheetNow(): Promise<ActionResult> {
   try {
     const { profile } = await me();
@@ -381,6 +381,6 @@ export async function syncSheetNow(): Promise<ActionResult> {
   } catch (e) { return toError(e); }
   const r = await syncLedgerToSheet();
   return r.ok
-    ? { ok: true, message: `Google Sheet updated: ${r.rows} entries across ${r.plants} plant tabs.` }
-    : { ok: false, error: r.error };
+    ? { ok: true, message: `Google Sheet refreshing: ${r.rows} entries across ${r.plants} plant tabs. Give it a few seconds, then reload the sheet.` }
+    : { ok: false, error: r.error, notice: r.notConfigured };
 }

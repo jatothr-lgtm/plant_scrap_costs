@@ -19,7 +19,7 @@ import { createClient as createServiceClient } from '@supabase/supabase-js';
 
 export type SheetSyncResult =
   | { ok: true; plants: number; rows: number; syncedAt: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; notConfigured?: boolean };
 
 const HEADER = [
   'Date', 'Type', 'Category', 'Item', 'Quantity', 'Rate', 'Amount',
@@ -197,14 +197,40 @@ function appOrigin(origin?: string): string {
   return raw.replace(/\/+$/, '');
 }
 
-export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
+/**
+ * Refresh the Google Sheet now (the "Update Google Sheet now" button and the
+ * nightly job).
+ *
+ * The sheet fills itself: cell A1 of every tab is an IMPORTDATA formula that
+ * pulls that tab from /api/sheets/export. Google re-fetches it on its own,
+ * roughly hourly, so a new entry can take up to an hour to appear. This makes
+ * it immediate: it rewrites each A1 formula with a new `v=` number, which
+ * makes Google fetch the tab again at once. It never clears or overwrites
+ * the data itself, so the formulas stay in charge.
+ *
+ * A tab the sheet does not have yet (a new plant) is added with its formula.
+ *
+ * It needs a Google service account with edit access to the sheet. Without
+ * one, nothing breaks: the sheet keeps refreshing itself on Google's schedule.
+ */
+export async function syncLedgerToSheet(origin?: string): Promise<SheetSyncResult> {
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   if (!spreadsheetId) return { ok: false, error: 'GOOGLE_SHEET_ID is not configured' };
-  const built = await buildLedgerTabs();
+  if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) {
+    return {
+      ok: false, notConfigured: true,
+      error: 'The sheet updates itself from the app about once an hour (the Summary tab shows "Last synced"), '
+        + 'so new entries can take up to an hour to appear. An instant refresh from this button needs a Google '
+        + 'service account: add GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_PRIVATE_KEY in Vercel and share the sheet '
+        + 'with that account as Editor.',
+    };
+  }
+  const exportKey = process.env.SHEETS_EXPORT_KEY;
+  const site = appOrigin(origin);
+  const built = await buildLedgerTabs(origin);
   if (!built.ok) return built;
   const { tabs, syncedAt } = built;
 
-  // ------------------------------------------------------------- write --
   let token: string;
   try { token = await googleAccessToken(); } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -220,7 +246,7 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
   };
 
   try {
-    // 1. Make sure every tab exists, and freeze each header row.
+    // 1. Make sure every tab exists, wide enough for every column.
     const meta = await call('?fields=sheets.properties(sheetId,title)');
     const existing = new Map<string, number>(
       (meta.sheets ?? []).map((s: { properties: { title: string; sheetId: number } }) =>
@@ -256,28 +282,45 @@ export async function syncLedgerToSheet(): Promise<SheetSyncResult> {
       }),
     });
 
-    // 2. Clear, then write every tab in one request each.
-    await call('/values:batchClear', {
-      method: 'POST',
-      body: JSON.stringify({ ranges: tabs.map((t) => `${quote(t.title)}!A:AF`) }),
-    });
+    // 2. Read each tab's A1 formula and give it a new v= number.
+    const ranges = tabs.map((t) => `ranges=${encodeURIComponent(`${quote(t.title)}!A1`)}`).join('&');
+    const current = await call(`/values:batchGet?${ranges}&valueRenderOption=FORMULA`);
+    const version = String(Date.now());
+    const data = tabs.map((t, i) => {
+      const formula = String(current.valueRanges?.[i]?.values?.[0]?.[0] ?? '');
+      return { range: `${quote(t.title)}!A1`, values: [[refreshedFormula(formula, t.key, site, exportKey, version)]] };
+    }).filter((d) => d.values[0][0]);
+    if (!data.length) return { ok: false, error: 'No tab has an IMPORTDATA formula, and SHEETS_EXPORT_KEY is not set to add one.' };
     await call('/values:batchUpdate', {
       method: 'POST',
-      body: JSON.stringify({
-        valueInputOption: 'RAW',
-        data: tabs.map((t) => ({ range: `${quote(t.title)}!A1`, values: t.values })),
-      }),
+      body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data }),
     });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 
-  // The full copy covers everything the old append queue was holding.
   const db = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { persistSession: false } });
   await db.from('sheets_sync_queue').update({ synced_at: syncedAt }).is('synced_at', null);
 
   return { ok: true, plants: built.plants, rows: built.rows, syncedAt };
+}
+
+/**
+ * The tab's IMPORTDATA formula with a fresh cache-busting `v=`. An existing
+ * formula keeps its address and key; a tab without one gets a new formula
+ * (empty string when it cannot be made: no export key or site address).
+ */
+export function refreshedFormula(
+  formula: string, tabKey: string, site: string, exportKey: string | undefined, version: string,
+): string {
+  if (/IMPORTDATA\(/i.test(formula)) {
+    return /([?&])v=[^&"]*/.test(formula)
+      ? formula.replace(/([?&])v=[^&"]*/, `$1v=${version}`)
+      : formula.replace(/"\s*\)\s*$/, `&v=${version}")`);
+  }
+  if (!exportKey || !site) return '';
+  return `=IMPORTDATA("${site}/api/sheets/export?tab=${encodeURIComponent(tabKey)}&key=${encodeURIComponent(exportKey)}&v=${version}")`;
 }
 
 /** Service-account JWT -> access token. No user consent, no interactive flow. */
